@@ -1,0 +1,352 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Live Quiz · Teacher</title>
+<style>
+:root{--blue:#2563eb;--green:#16a34a;--red:#dc2626;--grey:#6b7280;--bg:#f5f7fb}
+*{box-sizing:border-box}
+body{margin:0;font-family:Arial,"Microsoft JhengHei",sans-serif;background:var(--bg);color:#111;font-size:16px}
+header{background:#1e3a8a;color:#fff;padding:12px 20px;display:flex;justify-content:space-between;align-items:center}
+header a{color:#c7d2fe}
+main{max-width:1100px;margin:0 auto;padding:20px}
+.card{background:#fff;border-radius:10px;padding:18px;margin-bottom:16px;box-shadow:0 1px 3px #0002}
+textarea{width:100%;min-height:220px;font:15px/1.5 Consolas,monospace;padding:10px;border:1px solid #ccc;border-radius:6px}
+input[type=text]{font-size:16px;padding:8px;width:100%;border:1px solid #ccc;border-radius:6px;margin:6px 0 12px}
+button{font-size:15px;padding:9px 16px;border:0;border-radius:8px;background:var(--blue);color:#fff;cursor:pointer;margin:6px 6px 0 0}
+button.sec{background:#e5e7eb;color:#111}
+button.warn{background:#fff;color:var(--red);border:1px solid var(--red)}
+button:disabled{opacity:.4;cursor:default}
+.q{font-size:20px;line-height:2;white-space:pre-wrap;margin:8px 0}
+.blank{display:inline-block;border-bottom:2px solid var(--blue);padding:0 6px;color:var(--blue);font-weight:bold;line-height:1.4}
+.err{color:var(--red)} .muted{color:var(--grey)}
+table{width:100%;border-collapse:collapse;margin-top:10px}
+th,td{padding:8px;border-bottom:1px solid #eee;text-align:left;vertical-align:top}
+.pill{display:inline-block;padding:2px 8px;border-radius:12px;font-size:14px;margin:0 4px 4px 0}
+.pill.ok{background:#dcfce7;color:#14532d}
+.pill.bad{background:#fee2e2;color:#7f1d1d}
+.pill.wait{background:#f3f4f6;color:var(--grey)}
+.link{font:15px monospace;background:#eef2ff;padding:8px;border-radius:6px;word-break:break-all}
+.hidden{display:none}
+.pq{border-top:1px solid #eee;padding-top:6px;font-size:16px}
+.row{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px}
+</style>
+</head>
+<body>
+<header><b>Live Quiz · Teacher</b><a href="teacher.html">+ New quiz</a></header>
+<main>
+
+<section id="setup">
+  <div class="card">
+    <label><b>Quiz title</b> <span class="muted">(used in the CSV file name)</span></label>
+    <input type="text" id="title" placeholder="e.g. EP6A M3L3 Prepositions">
+    <b>Paste questions</b>
+    <p class="muted" style="margin:4px 0 8px">One question per line · blanks in [square brackets] · more than one accepted answer: [became|had become] · new line inside a question: //</p>
+    <textarea id="src" placeholder="1. She was born [in] 2010.&#10;Incredibly, (10) [at] the age of 31, he [became|had become] the CEO of the company."></textarea>
+    <p><label><input type="checkbox" id="cs"> Capital letters must match</label></p>
+    <button id="btnPrev" class="sec">Preview</button>
+    <button id="btnCreate" disabled>Create room</button>
+    <div id="prevOut"></div>
+  </div>
+</section>
+
+<section id="live" class="hidden">
+  <div class="card">
+    <div><b id="roomTitle"></b> <span class="muted">· Room <span id="roomId"></span></span></div>
+    <p style="margin:10px 0 4px">Student link:</p>
+    <div class="link" id="joinLink"></div>
+    <button id="btnCopy" class="sec">Copy link</button>
+  </div>
+  <div class="card">
+    <div id="qInfo" class="muted"></div>
+    <div id="qText" class="q"></div>
+    <div id="controls"></div>
+  </div>
+  <div class="card">
+    <div class="row">
+      <b id="count"></b>
+      <span>
+        <label><input type="checkbox" id="showTyped" checked> Show typed answers</label>
+        <button id="btnCsv" class="sec">Export CSV</button>
+      </span>
+    </div>
+    <table>
+      <thead><tr><th>#</th><th>Name</th><th>This question</th><th>Total</th></tr></thead>
+      <tbody id="rows"></tbody>
+    </table>
+  </div>
+</section>
+
+<p id="msg" class="err"></p>
+</main>
+
+<script type="module">
+import { firebaseConfig } from './config.js';
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import { getAuth, signInAnonymously, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import { getDatabase, ref, set, update, get, onValue, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
+
+const app = initializeApp(firebaseConfig);
+const auth = getAuth(app);
+const db = getDatabase(app);
+
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const toArr = v => Array.isArray(v) ? v : (v && typeof v === 'object' ? Object.keys(v).sort((a,b)=>a-b).map(k => v[k]) : []);
+const msg = t => { $('msg').textContent = t || ''; };
+
+let uid, roomId, title = '', cs = false;
+let questions = [], keys = [];
+let state = { current: '', phase: 'lobby' };
+let players = {}, answers = {};
+
+function ready() {
+  return new Promise((res, rej) => {
+    const off = onAuthStateChanged(auth, u => {
+      if (u) { off(); res(u); } else { signInAnonymously(auth).catch(rej); }
+    });
+  });
+}
+
+/* ---------- parsing ---------- */
+function parse(text) {
+  const qs = [], ks = [], errors = [];
+  text.split(/\r?\n/).forEach((raw, li) => {
+    let line = raw.replace(/\t+/g, ' ').trim();
+    if (/^".*"$/.test(line)) line = line.slice(1, -1).replace(/""/g, '"').trim();
+    if (!line) return;
+    const k = [];
+    const tpl = line
+      .replace(/\[([^\]]*)\]/g, (m, inner) => {
+        k.push(inner.split('|').map(s => s.trim()).filter(Boolean));
+        return '{{' + (k.length - 1) + '}}';
+      })
+      .replace(/\s*\/\/\s*/g, '\n');
+    if (!k.length) errors.push(`Line ${li + 1}: no [blank] found`);
+    else if (k.some(a => !a.length)) errors.push(`Line ${li + 1}: empty [ ]`);
+    else { qs.push({ tpl, n: k.length }); ks.push(k); }
+  });
+  return { qs, ks, errors };
+}
+
+function renderTpl(tpl, fn) {
+  return tpl.split(/\{\{(\d+)\}\}/).map((p, i) => i % 2 ? fn(+p) : esc(p)).join('');
+}
+
+function showPreview() {
+  const r = parse($('src').value);
+  let h = '';
+  if (r.errors.length) h += '<p class="err">' + r.errors.map(esc).join('<br>') + '</p>';
+  const nb = r.ks.reduce((s, k) => s + k.length, 0);
+  h += `<p class="muted">${r.qs.length} question(s) · ${nb} blank(s)</p>`;
+  h += r.qs.map((q, qi) =>
+    `<div class="pq"><span class="muted">Q${qi + 1}</span><div class="q" style="font-size:17px">` +
+    renderTpl(q.tpl, i => `<span class="blank">${esc(r.ks[qi][i].join(' / '))}</span>`) +
+    '</div></div>').join('');
+  $('prevOut').innerHTML = h;
+  return r;
+}
+
+/* ---------- marking ---------- */
+function norm(s) {
+  s = String(s ?? '').replace(/[‘’ʼ]/g, "'").replace(/[“”]/g, '"').replace(/\s+/g, ' ').trim();
+  return cs ? s : s.toLowerCase();
+}
+function mark(q, a) {
+  return keys[q].map((alts, i) => {
+    const typed = norm(a?.[i]);
+    return typed !== '' && alts.some(k => norm(k) === typed);
+  });
+}
+const ansOf = (q, p) => answers?.[q]?.[p]?.a;
+function scoreFor(p) {
+  let s = 0;
+  for (let q = 0; q < questions.length; q++) {
+    const a = ansOf(q, p);
+    if (a !== undefined) s += mark(q, a).filter(Boolean).length;
+  }
+  return s;
+}
+const totalBlanks = () => keys.reduce((s, k) => s + k.length, 0);
+
+/* ---------- room ---------- */
+function genId() {
+  const ch = 'abcdefghjkmnpqrstuvwxyz23456789';
+  let s = '';
+  for (let i = 0; i < 7; i++) s += ch[Math.floor(Math.random() * ch.length)];
+  return s;
+}
+
+$('btnPrev').onclick = showPreview;
+
+$('btnCreate').onclick = async () => {
+  const r = showPreview();
+  if (r.errors.length || !r.qs.length) { alert('Please fix the problems in the preview first.'); return; }
+  title = $('title').value.trim() || 'Quiz';
+  cs = $('cs').checked;
+  const id = genId();
+  $('btnCreate').disabled = true;
+  try {
+    await set(ref(db, `rooms/${id}/meta`), { owner: uid, title, cs, created: serverTimestamp() });
+    await update(ref(db, `rooms/${id}`), { questions: r.qs, keys: r.ks, state: { current: '', phase: 'lobby' } });
+  } catch (e) {
+    msg('Could not create the room: ' + e.message);
+    $('btnCreate').disabled = false;
+    return;
+  }
+  questions = r.qs; keys = r.ks;
+  enterRoom(id);
+};
+
+async function resume(id) {
+  try {
+    const m = (await get(ref(db, `rooms/${id}/meta`))).val();
+    if (!m) { msg('Room not found.'); return; }
+    if (m.owner !== uid) { msg('This room was created in another browser. Open it there, or create a new quiz.'); return; }
+    title = m.title; cs = !!m.cs;
+    questions = toArr((await get(ref(db, `rooms/${id}/questions`))).val());
+    keys = toArr((await get(ref(db, `rooms/${id}/keys`))).val()).map(k => toArr(k).map(toArr));
+    enterRoom(id);
+  } catch (e) { msg('Could not open the room: ' + e.message); }
+}
+
+function enterRoom(id) {
+  roomId = id;
+  history.replaceState(null, '', '?room=' + id);
+  $('setup').classList.add('hidden');
+  $('live').classList.remove('hidden');
+  $('roomTitle').textContent = title;
+  $('roomId').textContent = id;
+  $('joinLink').textContent = new URL('join.html?room=' + id, location.href).href;
+  document.title = title + ' · Teacher';
+  onValue(ref(db, `rooms/${id}/state`), s => { state = s.val() || state; renderQ(); renderRows(); });
+  onValue(ref(db, `rooms/${id}/players`), s => { players = s.val() || {}; renderRows(); });
+  onValue(ref(db, `rooms/${id}/answers`), s => { answers = s.val() || {}; renderRows(); });
+}
+
+$('btnCopy').onclick = async () => {
+  try { await navigator.clipboard.writeText($('joinLink').textContent); $('btnCopy').textContent = 'Copied ✓'; }
+  catch { $('btnCopy').textContent = 'Select the link and copy it'; }
+  setTimeout(() => $('btnCopy').textContent = 'Copy link', 2000);
+};
+
+/* ---------- flow ---------- */
+const curIdx = () => state.current === '' || state.current == null ? -1 : +state.current;
+const setState = (current, phase) => set(ref(db, `rooms/${roomId}/state`), { current: String(current), phase });
+
+async function reveal() {
+  const q = curIdx();
+  await setState(q, 'closed');
+  const fresh = (await get(ref(db, `rooms/${roomId}/answers/${q}`))).val() || {};
+  answers[q] = fresh;
+  const upd = {};
+  for (const p of Object.keys(players)) {
+    const a = fresh[p]?.a;
+    if (a !== undefined) {
+      const c = mark(q, a);
+      upd[`results/${q}/${p}`] = { c, s: c.filter(Boolean).length };
+    }
+    upd[`scores/${p}`] = scoreFor(p);
+  }
+  upd[`reveal/${q}`] = keys[q].map(k => k.join(' / '));
+  await update(ref(db, `rooms/${roomId}`), upd);
+  await setState(q, 'reveal');
+}
+
+async function act(fn) {
+  document.querySelectorAll('#controls button').forEach(b => b.disabled = true);
+  try { await fn(); } catch (e) { msg('Something went wrong: ' + e.message); renderQ(); }
+}
+
+function renderQ() {
+  const cur = curIdx(), ph = state.phase, N = questions.length, last = cur === N - 1;
+  let info = '', btns = [];
+  if (ph === 'lobby') {
+    info = `Lobby · students can join now · ${N} question(s)`;
+    btns.push(['Start Question 1', '', () => setState(0, 'open')]);
+  } else if (ph === 'ended') {
+    info = 'Quiz ended. You can export the CSV below.';
+  } else {
+    info = `Question ${cur + 1} of ${N} · ` + (ph === 'open' ? 'Answering open' : ph === 'closed' ? 'Closing…' : 'Answers revealed');
+    if (ph === 'open') btns.push(['Close & reveal answers', '', reveal]);
+    if (!last) btns.push(['Next question →', ph === 'open' ? 'sec' : '', async () => { if (state.phase === 'open') await reveal(); await setState(cur + 1, 'open'); }]);
+    else if (ph === 'reveal') btns.push(['Finish quiz', '', () => setState(cur, 'ended')]);
+  }
+  if (ph !== 'ended') btns.push(['End quiz now', 'warn', async () => {
+    if (!confirm('End the quiz now?')) return;
+    if (state.phase === 'open') await reveal();
+    await setState(curIdx() < 0 ? '' : curIdx(), 'ended');
+  }]);
+  $('qInfo').textContent = info;
+  $('qText').innerHTML = cur >= 0 && ph !== 'ended'
+    ? renderTpl(questions[cur].tpl, i => `<span class="blank">${esc(keys[cur][i].join(' / '))}</span>`)
+    : '';
+  const box = $('controls');
+  box.innerHTML = '';
+  btns.forEach(([label, cls, fn]) => {
+    const b = document.createElement('button');
+    b.textContent = label;
+    if (cls) b.className = cls;
+    b.onclick = () => act(fn);
+    box.appendChild(b);
+  });
+}
+
+function playerList() {
+  return Object.entries(players).sort((a, b) => (a[1].joined || 0) - (b[1].joined || 0));
+}
+
+function renderRows() {
+  if (!roomId) return;
+  const cur = curIdx(), ph = state.phase, list = playerList(), typed = $('showTyped').checked;
+  const live = cur >= 0 && ph !== 'ended' && ph !== 'lobby';
+  const answered = live ? list.filter(([p]) => ansOf(cur, p) !== undefined).length : 0;
+  $('count').textContent = live ? `Answered: ${answered} / ${list.length}` : `Students: ${list.length}`;
+  $('rows').innerHTML = list.map(([p, v], i) => {
+    let cell = '<span class="muted">–</span>';
+    if (live) {
+      const a = ansOf(cur, p);
+      if (a === undefined) cell = '<span class="pill wait">not yet</span>';
+      else cell = mark(cur, a).map((ok, j) =>
+        `<span class="pill ${ok ? 'ok' : 'bad'}">${ok ? '✓' : '✗'}${typed ? ' ' + esc(a[j] || '(empty)') : ''}</span>`).join('');
+    }
+    return `<tr><td>${i + 1}</td><td>${esc(v.name)}</td><td>${cell}</td><td><b>${scoreFor(p)}</b></td></tr>`;
+  }).join('') || '<tr><td colspan="4" class="muted">No students yet.</td></tr>';
+}
+$('showTyped').onchange = renderRows;
+
+/* ---------- CSV ---------- */
+$('btnCsv').onclick = () => {
+  const N = questions.length;
+  const head = ['Name', 'Total', 'Out of'];
+  for (let q = 0; q < N; q++) head.push(`Q${q + 1} (/${keys[q].length})`);
+  for (let q = 0; q < N; q++) head.push(`Q${q + 1} answers`);
+  const rows = playerList().map(([p, v]) => {
+    const sc = [], ty = [];
+    for (let q = 0; q < N; q++) {
+      const a = ansOf(q, p);
+      if (a === undefined) { sc.push(''); ty.push(''); }
+      else { sc.push(mark(q, a).filter(Boolean).length); ty.push(toArr(a).join(' | ')); }
+    }
+    return [v.name, scoreFor(p), totalBlanks(), ...sc, ...ty];
+  });
+  const csv = '﻿' + [head, ...rows].map(r => r.map(c => '"' + String(c).replace(/"/g, '""') + '"').join(',')).join('\r\n');
+  const d = new Date();
+  const date = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
+  a.download = `${title.replace(/[^\w\- ]+/g, '').trim() || 'Quiz'}_${date}.csv`;
+  a.click();
+};
+
+/* ---------- start ---------- */
+ready().then(u => {
+  uid = u.uid;
+  $('btnCreate').disabled = false;
+  const id = new URLSearchParams(location.search).get('room');
+  if (id) resume(id);
+}).catch(e => msg('Sign-in failed: ' + e.message + ' (check that Anonymous sign-in is enabled in Firebase)'));
+</script>
+</body>
+</html>
