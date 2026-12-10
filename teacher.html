@@ -4,112 +4,119 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Live Quiz · Teacher</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@500;700&display=swap" rel="stylesheet">
 <style>
-:root{--blue:#2563eb;--green:#16a34a;--red:#dc2626;--grey:#6b7280;--bg:#f5f7fb}
+:root{--p:#46178F;--bg:#F7F5FB;--line:#DCD3EC;--ink:#26215C;--mut:#6E6A86;--blue:#1368CE;--green:#26890C;--gl:#E3F4DC;--gd:#1B5E09;--yel:#D89E00;--yl:#FDF1D6;--yd:#6B4A00;--red:#DD5566;--rl:#FBE3E8;--rd:#8A2333}
 *{box-sizing:border-box}
-body{margin:0;font-family:Arial,"Microsoft JhengHei",sans-serif;background:var(--bg);color:#111;font-size:16px}
-header{background:#1e3a8a;color:#fff;padding:12px 20px;display:flex;justify-content:space-between;align-items:center}
-header a{color:#c7d2fe}
-main{max-width:1100px;margin:0 auto;padding:20px}
-.card{background:#fff;border-radius:10px;padding:18px;margin-bottom:16px;box-shadow:0 1px 3px #0002}
-textarea{width:100%;min-height:220px;font:15px/1.5 Consolas,monospace;padding:10px;border:1px solid #ccc;border-radius:6px}
-input[type=text]{font-size:16px;padding:8px;width:100%;border:1px solid #ccc;border-radius:6px;margin:6px 0 12px}
-button{font-size:15px;padding:9px 16px;border:0;border-radius:8px;background:var(--blue);color:#fff;cursor:pointer;margin:6px 6px 0 0}
-button.sec{background:#e5e7eb;color:#111}
-button.warn{background:#fff;color:var(--red);border:1px solid var(--red)}
-button:disabled{opacity:.4;cursor:default}
-.q{font-size:20px;line-height:2;white-space:pre-wrap;margin:8px 0}
-.blank{display:inline-block;border-bottom:2px solid var(--blue);padding:0 6px;color:var(--blue);font-weight:bold;line-height:1.4}
-.err{color:var(--red)} .muted{color:var(--grey)}
-table{width:100%;border-collapse:collapse;margin-top:10px}
-th,td{padding:8px;border-bottom:1px solid #eee;text-align:left;vertical-align:top}
-.pill{display:inline-block;padding:2px 8px;border-radius:12px;font-size:14px;margin:0 4px 4px 0}
-.pill.ok{background:#dcfce7;color:#14532d}
-.pill.bad{background:#fee2e2;color:#7f1d1d}
-.pill.wait{background:#f3f4f6;color:var(--grey)}
-.link{font:15px monospace;background:#eef2ff;padding:8px;border-radius:6px;word-break:break-all}
+body{margin:0;font-family:Montserrat,Arial,"Microsoft JhengHei",sans-serif;background:var(--bg);color:var(--ink);font-size:15px}
+header{background:var(--p);color:#fff;padding:12px 20px;display:flex;justify-content:space-between;align-items:center;gap:10px}
+header a{color:#fff}
+main{max-width:1200px;margin:0 auto;padding:18px}
+.card{background:#fff;border:1px solid var(--line);border-radius:14px;padding:16px 18px;margin-bottom:14px}
+h2{font-size:17px;margin:0 0 10px}
+button{font:inherit;font-size:14px;font-weight:700;padding:9px 16px;border:0;border-radius:10px;background:var(--p);color:#fff;cursor:pointer;margin:4px 6px 4px 0}
+button.sec{background:#fff;color:var(--p);border:1.5px solid var(--p)}
+button.warn{background:#fff;color:var(--rd);border:1.5px solid var(--red)}
+button.tog{background:#fff;color:var(--mut);border:1.5px solid var(--line);font-weight:500}
+button.tog.on{background:var(--p);color:#fff;border-color:var(--p)}
+button:disabled{opacity:.45;cursor:default}
+input[type=text],textarea,select{font:inherit;font-size:15px;padding:8px 10px;border:1.5px solid var(--line);border-radius:10px;width:100%;background:#fff;color:var(--ink)}
+select{width:auto}
+textarea{min-height:220px;font-family:Consolas,monospace;font-size:14px;line-height:1.5}
+label{cursor:pointer}
+.muted{color:var(--mut)}.err{color:var(--rd)}
+.q{font-size:20px;line-height:2.1;white-space:pre-wrap}
+.blank{display:inline-block;min-width:80px;border-bottom:3px solid var(--blue);margin:0 4px;padding:0 6px;color:var(--blue);font-weight:700;line-height:1.3}
+.pill{display:inline-block;padding:3px 10px;border-radius:14px;font-size:13px;margin:0 4px 4px 0;font-weight:500}
+.ok{background:var(--gl);color:var(--gd)}.part{background:var(--yl);color:var(--yd)}.bad{background:var(--rl);color:var(--rd)}.wait{background:#EFECF5;color:var(--mut)}
+table{border-collapse:collapse;width:100%}
+th,td{padding:8px;border-bottom:1px solid #EEEAF5;text-align:left;vertical-align:top;font-size:14px}
+th{color:var(--mut);font-weight:500}
+.scroll{overflow-x:auto}
+.grid td,.grid th{text-align:center;padding:5px 3px;min-width:44px}
+.grid td:first-child,.grid th:first-child{text-align:left;min-width:130px}
+.cell{border-radius:6px;padding:4px 0;font-weight:700;font-size:13px}
+.row{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px}
+.link{font-family:Consolas,monospace;background:#EFEAF8;padding:8px 10px;border-radius:8px;word-break:break-all}
 .hidden{display:none}
-.pq{border-top:1px solid #eee;padding-top:6px;font-size:16px}
-.row{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px}
+.bar{height:8px;background:#EFECF5;border-radius:4px;overflow:hidden;min-width:80px}
+.bar>div{height:8px;background:var(--green)}
+.pj{display:grid;grid-template-columns:minmax(0,1fr) 260px;gap:14px}
+.qcard{background:#fff;border:1px solid var(--line);border-radius:16px;padding:26px;font-size:26px;line-height:2.1;white-space:pre-wrap}
+.side{background:#fff;border:1px solid var(--line);border-radius:16px;padding:14px}
+.who{display:flex;justify-content:space-between;padding:5px 0;border-bottom:1px solid #F1EEF7;font-size:15px}
+.dot{display:inline-block;width:16px;height:16px;border-radius:50%;margin:3px}
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;flex:1}
+.stat{border-radius:10px;padding:10px;text-align:center;color:#fff;font-size:13px}
+.stat b{display:block;font-size:24px}
+.acards{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:8px;margin-top:12px}
+.acard{border-radius:12px;padding:10px 12px;font-size:17px;min-height:58px;font-weight:500}
+.acard small{display:block;font-size:12px;opacity:.85;margin-top:6px}
+.confetti{position:fixed;top:-12px;width:10px;height:14px;border-radius:2px;animation:fall 2.6s ease-in forwards;z-index:9;pointer-events:none}
+@keyframes fall{to{transform:translateY(105vh) rotate(600deg);opacity:.6}}
+.big{font-size:30px;font-weight:700}
+.chips span{display:inline-block;background:#EFEAF8;color:var(--p);border-radius:16px;padding:5px 12px;margin:4px;font-weight:500}
+@media(max-width:800px){.pj{grid-template-columns:1fr}.stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
 </style>
 </head>
 <body>
-<header><b>Live Quiz · Teacher</b><a href="teacher.html">+ New quiz</a></header>
+<header><b id="hdr">Live Quiz</b><span><a href="teacher.html" id="newLink">+ New quiz</a></span></header>
 <main>
-
-<section id="setup">
+<section id="setup" class="hidden">
   <div class="card">
-    <label><b>Quiz title</b> <span class="muted">(used in the CSV file name)</span></label>
-    <input type="text" id="title" placeholder="e.g. EP6A M3L3 Prepositions">
+    <h2>New quiz</h2>
+    <label class="muted">Quiz title (used in the CSV file name)</label>
+    <input type="text" id="title" placeholder="EP6A M3L3 Prepositions" style="margin:6px 0 14px">
+    <div style="margin-bottom:14px"><b>Mode</b><br>
+      <label><input type="radio" name="mode" value="teacher" checked> Teacher-paced: you control when to move on</label><br>
+      <label><input type="radio" name="mode" value="student"> Student-paced: students go through the questions at their own pace</label>
+    </div>
     <b>Paste questions</b>
     <p class="muted" style="margin:4px 0 8px">One question per line · blanks in [square brackets] · more than one accepted answer: [became|had become] · new line inside a question: //</p>
     <textarea id="src" placeholder="1. She was born [in] 2010.&#10;Incredibly, (10) [at] the age of 31, he [became|had become] the CEO of the company."></textarea>
     <p><label><input type="checkbox" id="cs"> Capital letters must match</label></p>
-    <button id="btnPrev" class="sec">Preview</button>
-    <button id="btnCreate" disabled>Create room</button>
+    <button id="btnPrev" class="sec">Preview</button><button id="btnCreate" disabled>Create room</button>
     <div id="prevOut"></div>
   </div>
 </section>
-
-<section id="live" class="hidden">
-  <div class="card">
-    <div><b id="roomTitle"></b> <span class="muted">· Room <span id="roomId"></span></span></div>
-    <p style="margin:10px 0 4px">Student link:</p>
-    <div class="link" id="joinLink"></div>
-    <button id="btnCopy" class="sec">Copy link</button>
-  </div>
-  <div class="card">
-    <div id="qInfo" class="muted"></div>
-    <div id="qText" class="q"></div>
-    <div id="controls"></div>
-  </div>
-  <div class="card">
-    <div class="row">
-      <b id="count"></b>
-      <span>
-        <label><input type="checkbox" id="showTyped" checked> Show typed answers</label>
-        <button id="btnCsv" class="sec">Export CSV</button>
-      </span>
-    </div>
-    <table>
-      <thead><tr><th>#</th><th>Name</th><th>This question</th><th>Total</th></tr></thead>
-      <tbody id="rows"></tbody>
-    </table>
-  </div>
-</section>
-
+<div id="app"></div>
 <p id="msg" class="err"></p>
 </main>
-
+<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
 <script type="module">
 import { firebaseConfig } from './config.js';
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import { getAuth, signInAnonymously, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import { getDatabase, ref, set, update, get, onValue, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
 
-const app = initializeApp(firebaseConfig);
-const auth = getAuth(app);
-const db = getDatabase(app);
+const fb = initializeApp(firebaseConfig);
+const auth = getAuth(fb);
+const db = getDatabase(fb);
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const toArr = v => Array.isArray(v) ? v : (v && typeof v === 'object' ? Object.keys(v).sort((a,b)=>a-b).map(k => v[k]) : []);
 const msg = t => { $('msg').textContent = t || ''; };
+const P = new URLSearchParams(location.search);
+const VIEW = P.get('view') === 'projector' ? 'projector' : 'teacher';
+const appEl = $('app');
 
-let uid, roomId, title = '', cs = false;
-let questions = [], keys = [];
+let uid, roomId;
+let meta = {}, questions = [], keys = [];
 let state = { current: '', phase: 'lobby' };
+let display = { names: false, answers: false, key: false };
 let players = {}, answers = {};
+const ui = { filter: 'all', sort: 'join' };
+let lastFx = '';
 
 function ready() {
   return new Promise((res, rej) => {
-    const off = onAuthStateChanged(auth, u => {
-      if (u) { off(); res(u); } else { signInAnonymously(auth).catch(rej); }
-    });
+    const off = onAuthStateChanged(auth, u => { if (u) { off(); res(u); } else { signInAnonymously(auth).catch(rej); } });
   });
 }
 
-/* ---------- parsing ---------- */
+/* ---------- parsing and marking ---------- */
 function parse(text) {
   const qs = [], ks = [], errors = [];
   text.split(/\r?\n/).forEach((raw, li) => {
@@ -117,85 +124,98 @@ function parse(text) {
     if (/^".*"$/.test(line)) line = line.slice(1, -1).replace(/""/g, '"').trim();
     if (!line) return;
     const k = [];
-    const tpl = line
-      .replace(/\[([^\]]*)\]/g, (m, inner) => {
-        k.push(inner.split('|').map(s => s.trim()).filter(Boolean));
-        return '{{' + (k.length - 1) + '}}';
-      })
-      .replace(/\s*\/\/\s*/g, '\n');
+    const tpl = line.replace(/\[([^\]]*)\]/g, (m, inner) => {
+      k.push(inner.split('|').map(s => s.trim()).filter(Boolean));
+      return '{{' + (k.length - 1) + '}}';
+    }).replace(/\s*\/\/\s*/g, '\n');
     if (!k.length) errors.push(`Line ${li + 1}: no [blank] found`);
     else if (k.some(a => !a.length)) errors.push(`Line ${li + 1}: empty [ ]`);
     else { qs.push({ tpl, n: k.length }); ks.push(k); }
   });
   return { qs, ks, errors };
 }
-
-function renderTpl(tpl, fn) {
-  return tpl.split(/\{\{(\d+)\}\}/).map((p, i) => i % 2 ? fn(+p) : esc(p)).join('');
+const renderTpl = (tpl, fn) => tpl.split(/\{\{(\d+)\}\}/).map((p, i) => i % 2 ? fn(+p) : esc(p)).join('');
+function norm(s) {
+  s = String(s ?? '').replace(/[‘’ʼ]/g, "'").replace(/[“”]/g, '"').replace(/\s+/g, ' ').trim();
+  return meta.cs ? s : s.toLowerCase();
 }
+const isOk = (typed, alts) => { const t = norm(typed); return t !== '' && alts.some(k => norm(k) === t); };
 
+/* ---------- data helpers ---------- */
+const N = () => questions.length;
+const totalBlanks = () => keys.reduce((s, k) => s + k.length, 0);
+const cur = () => (state.current === '' || state.current == null) ? -1 : +state.current;
+const studentMode = () => meta.mode === 'student';
+const FINAL = ['correct', 'partial', 'incorrect'];
+function plist() {
+  const l = Object.entries(players).sort((a, b) => (a[1].joined || 0) - (b[1].joined || 0));
+  if (ui.sort === 'acc' && VIEW === 'teacher') l.sort((a, b) => (accOf(a[0]) ?? 101) - (accOf(b[0]) ?? 101));
+  return l;
+}
+function rec(q, p) {
+  const r = answers?.[q]?.[p];
+  if (!r) return null;
+  const a = toArr(r.a);
+  const c = keys[q].map((alts, i) => isOk(a[i], alts));
+  return { a, c, done: !!r.done, tries: r.tries || 0, score: c.filter(Boolean).length };
+}
+function status(q, p) {
+  const r = rec(q, p);
+  if (!r) return 'none';
+  const fin = r.done || state.phase === 'ended' || (!studentMode() && (q < cur() || (q === cur() && state.phase === 'closed')));
+  if (!fin) return 'answering';
+  const n = keys[q].length;
+  return r.score === n ? 'correct' : r.score > 0 ? 'partial' : 'incorrect';
+}
+function scoreOf(p) { let s = 0; for (let q = 0; q < N(); q++) { const r = rec(q, p); if (r) s += r.score; } return s; }
+function progressOf(p) { let d = 0; for (let q = 0; q < N(); q++) if (FINAL.includes(status(q, p))) d++; return d; }
+function accOf(p) {
+  let s = 0, t = 0;
+  for (let q = 0; q < N(); q++) if (FINAL.includes(status(q, p))) { s += rec(q, p).score; t += keys[q].length; }
+  return t ? Math.round(s / t * 100) : null;
+}
+function qStats(q) {
+  const o = { correct: 0, partial: 0, incorrect: 0, none: 0, answering: 0, pts: 0, max: 0 };
+  for (const [p] of Object.entries(players)) {
+    const st = status(q, p); o[st]++;
+    if (FINAL.includes(st)) { o.pts += rec(q, p).score; o.max += keys[q].length; }
+  }
+  o.acc = o.max ? Math.round(o.pts / o.max * 100) : null;
+  return o;
+}
+function classAcc() {
+  let s = 0, t = 0;
+  for (let q = 0; q < N(); q++) { const o = qStats(q); s += o.pts; t += o.max; }
+  return t ? Math.round(s / t * 100) : null;
+}
+const joinUrl = () => new URL('join.html?room=' + roomId, location.href).href;
+
+/* ---------- setup ---------- */
 function showPreview() {
   const r = parse($('src').value);
   let h = '';
   if (r.errors.length) h += '<p class="err">' + r.errors.map(esc).join('<br>') + '</p>';
-  const nb = r.ks.reduce((s, k) => s + k.length, 0);
-  h += `<p class="muted">${r.qs.length} question(s) · ${nb} blank(s)</p>`;
-  h += r.qs.map((q, qi) =>
-    `<div class="pq"><span class="muted">Q${qi + 1}</span><div class="q" style="font-size:17px">` +
-    renderTpl(q.tpl, i => `<span class="blank">${esc(r.ks[qi][i].join(' / '))}</span>`) +
-    '</div></div>').join('');
+  h += `<p class="muted">${r.qs.length} question(s) · ${r.ks.reduce((s, k) => s + k.length, 0)} blank(s)</p>`;
+  h += r.qs.map((q, qi) => `<div style="border-top:1px solid #EEEAF5;padding-top:6px"><span class="muted">Q${qi + 1}</span><div class="q" style="font-size:17px">` +
+    renderTpl(q.tpl, i => `<span class="blank">${esc(r.ks[qi][i].join(' / '))}</span>`) + '</div></div>').join('');
   $('prevOut').innerHTML = h;
   return r;
 }
-
-/* ---------- marking ---------- */
-function norm(s) {
-  s = String(s ?? '').replace(/[‘’ʼ]/g, "'").replace(/[“”]/g, '"').replace(/\s+/g, ' ').trim();
-  return cs ? s : s.toLowerCase();
-}
-function mark(q, a) {
-  return keys[q].map((alts, i) => {
-    const typed = norm(a?.[i]);
-    return typed !== '' && alts.some(k => norm(k) === typed);
-  });
-}
-const ansOf = (q, p) => answers?.[q]?.[p]?.a;
-function scoreFor(p) {
-  let s = 0;
-  for (let q = 0; q < questions.length; q++) {
-    const a = ansOf(q, p);
-    if (a !== undefined) s += mark(q, a).filter(Boolean).length;
-  }
-  return s;
-}
-const totalBlanks = () => keys.reduce((s, k) => s + k.length, 0);
-
-/* ---------- room ---------- */
-function genId() {
-  const ch = 'abcdefghjkmnpqrstuvwxyz23456789';
-  let s = '';
-  for (let i = 0; i < 7; i++) s += ch[Math.floor(Math.random() * ch.length)];
-  return s;
-}
-
 $('btnPrev').onclick = showPreview;
-
 $('btnCreate').onclick = async () => {
   const r = showPreview();
   if (r.errors.length || !r.qs.length) { alert('Please fix the problems in the preview first.'); return; }
-  title = $('title').value.trim() || 'Quiz';
-  cs = $('cs').checked;
-  const id = genId();
+  const title = $('title').value.trim() || 'Quiz';
+  const cs = $('cs').checked;
+  const mode = document.querySelector('input[name=mode]:checked').value;
+  const ch = 'abcdefghjkmnpqrstuvwxyz23456789';
+  let id = ''; for (let i = 0; i < 7; i++) id += ch[Math.floor(Math.random() * ch.length)];
   $('btnCreate').disabled = true;
   try {
-    await set(ref(db, `rooms/${id}/meta`), { owner: uid, title, cs, created: serverTimestamp() });
-    await update(ref(db, `rooms/${id}`), { questions: r.qs, keys: r.ks, state: { current: '', phase: 'lobby' } });
-  } catch (e) {
-    msg('Could not create the room: ' + e.message);
-    $('btnCreate').disabled = false;
-    return;
-  }
-  questions = r.qs; keys = r.ks;
+    await set(ref(db, `rooms/${id}/meta`), { owner: uid, title, cs, mode, created: serverTimestamp() });
+    await update(ref(db, `rooms/${id}`), { questions: r.qs, keys: r.ks, state: { current: '', phase: 'lobby' }, display: { names: false, answers: false, key: false } });
+  } catch (e) { msg('Could not create the room: ' + e.message); $('btnCreate').disabled = false; return; }
+  meta = { owner: uid, title, cs, mode }; questions = r.qs; keys = r.ks;
   enterRoom(id);
 };
 
@@ -204,7 +224,7 @@ async function resume(id) {
     const m = (await get(ref(db, `rooms/${id}/meta`))).val();
     if (!m) { msg('Room not found.'); return; }
     if (m.owner !== uid) { msg('This room was created in another browser. Open it there, or create a new quiz.'); return; }
-    title = m.title; cs = !!m.cs;
+    meta = m;
     questions = toArr((await get(ref(db, `rooms/${id}/questions`))).val());
     keys = toArr((await get(ref(db, `rooms/${id}/keys`))).val()).map(k => toArr(k).map(toArr));
     enterRoom(id);
@@ -213,140 +233,257 @@ async function resume(id) {
 
 function enterRoom(id) {
   roomId = id;
-  history.replaceState(null, '', '?room=' + id);
+  history.replaceState(null, '', '?room=' + id + (VIEW === 'projector' ? '&view=projector' : ''));
   $('setup').classList.add('hidden');
-  $('live').classList.remove('hidden');
-  $('roomTitle').textContent = title;
-  $('roomId').textContent = id;
-  $('joinLink').textContent = new URL('join.html?room=' + id, location.href).href;
-  document.title = title + ' · Teacher';
-  onValue(ref(db, `rooms/${id}/state`), s => { state = s.val() || state; renderQ(); renderRows(); });
-  onValue(ref(db, `rooms/${id}/players`), s => { players = s.val() || {}; renderRows(); });
-  onValue(ref(db, `rooms/${id}/answers`), s => { answers = s.val() || {}; renderRows(); });
+  $('hdr').textContent = meta.title + (VIEW === 'projector' ? '' : ' · Teacher');
+  document.title = meta.title + (VIEW === 'projector' ? ' · Projector' : ' · Teacher');
+  if (VIEW === 'projector') $('newLink').classList.add('hidden');
+  onValue(ref(db, `rooms/${id}/state`), s => { state = s.val() || state; render(); });
+  onValue(ref(db, `rooms/${id}/display`), s => { display = Object.assign({ names: false, answers: false, key: false }, s.val() || {}); render(); });
+  onValue(ref(db, `rooms/${id}/players`), s => { players = s.val() || {}; render(); });
+  onValue(ref(db, `rooms/${id}/answers`), s => { answers = s.val() || {}; render(); });
 }
 
-$('btnCopy').onclick = async () => {
-  try { await navigator.clipboard.writeText($('joinLink').textContent); $('btnCopy').textContent = 'Copied ✓'; }
-  catch { $('btnCopy').textContent = 'Select the link and copy it'; }
-  setTimeout(() => $('btnCopy').textContent = 'Copy link', 2000);
-};
-
-/* ---------- flow ---------- */
-const curIdx = () => state.current === '' || state.current == null ? -1 : +state.current;
+/* ---------- actions ---------- */
 const setState = (current, phase) => set(ref(db, `rooms/${roomId}/state`), { current: String(current), phase });
-
-async function reveal() {
-  const q = curIdx();
-  await setState(q, 'closed');
-  const fresh = (await get(ref(db, `rooms/${roomId}/answers/${q}`))).val() || {};
-  answers[q] = fresh;
-  const upd = {};
-  for (const p of Object.keys(players)) {
-    const a = fresh[p]?.a;
-    if (a !== undefined) {
-      const c = mark(q, a);
-      upd[`results/${q}/${p}`] = { c, s: c.filter(Boolean).length };
+async function act(a, arg) {
+  try {
+    if (a === 'start') await setState(studentMode() ? '' : 0, 'open');
+    else if (a === 'show') await setState(cur(), 'closed');
+    else if (a === 'next') {
+      if (state.phase === 'open') {
+        const busy = Object.keys(players).filter(p => !FINAL.includes(status(cur(), p))).length;
+        if (busy && !confirm(`${busy} student(s) are still answering. Move to the next question?`)) return;
+      }
+      await setState(cur() + 1, 'open');
     }
-    upd[`scores/${p}`] = scoreFor(p);
+    else if (a === 'finish') await setState(cur(), 'ended');
+    else if (a === 'end') { if (confirm('End the quiz now?')) await setState(cur() < 0 ? '' : cur(), 'ended'); }
+    else if (a === 'tog') await set(ref(db, `rooms/${roomId}/display/${arg}`), !display[arg]);
+    else if (a === 'filter') { ui.filter = arg; render(); }
+    else if (a === 'copy') {
+      try { await navigator.clipboard.writeText(joinUrl()); alert('Link copied'); } catch { alert('Please select the link and copy it.'); }
+    }
+    else if (a === 'projector') window.open(location.pathname + '?room=' + roomId + '&view=projector', 'lq_projector');
+    else if (a === 'csv') exportCsv();
+  } catch (e) { msg('Something went wrong: ' + e.message); }
+}
+appEl.addEventListener('click', e => { const b = e.target.closest('[data-act]'); if (b) act(b.dataset.act, b.dataset.arg); });
+appEl.addEventListener('change', e => { if (e.target.id === 'sortSel') { ui.sort = e.target.value; render(); } });
+
+/* ---------- shared bits ---------- */
+function flowButtons() {
+  const ph = state.phase, last = cur() === N() - 1;
+  const b = [];
+  if (ph === 'lobby') b.push(`<button data-act="start">Start quiz</button>`);
+  else if (ph !== 'ended') {
+    if (!studentMode()) {
+      if (ph === 'open') b.push(`<button data-act="show">Show responses</button>`);
+      if (!last) b.push(`<button class="sec" data-act="next">Next question →</button>`);
+      else if (ph === 'closed') b.push(`<button data-act="finish">Finish quiz</button>`);
+    }
+    b.push(`<button class="warn" data-act="end">End quiz</button>`);
   }
-  upd[`reveal/${q}`] = keys[q].map(k => k.join(' / '));
-  await update(ref(db, `rooms/${roomId}`), upd);
-  await setState(q, 'reveal');
+  return b.join('');
 }
-
-async function act(fn) {
-  document.querySelectorAll('#controls button').forEach(b => b.disabled = true);
-  try { await fn(); } catch (e) { msg('Something went wrong: ' + e.message); renderQ(); }
+function toggles() {
+  const t = (k, label) => `<button class="tog${display[k] ? ' on' : ''}" data-act="tog" data-arg="${k}">${label}: ${display[k] ? 'on' : 'off'}</button>`;
+  return t('names', 'Show names') + t('answers', 'Show answers') + t('key', 'Show correct answer');
 }
-
-function renderQ() {
-  const cur = curIdx(), ph = state.phase, N = questions.length, last = cur === N - 1;
-  let info = '', btns = [];
-  if (ph === 'lobby') {
-    info = `Lobby · students can join now · ${N} question(s)`;
-    btns.push(['Start Question 1', '', () => setState(0, 'open')]);
-  } else if (ph === 'ended') {
-    info = 'Quiz ended. You can export the CSV below.';
-  } else {
-    info = `Question ${cur + 1} of ${N} · ` + (ph === 'open' ? 'Answering open' : ph === 'closed' ? 'Closing…' : 'Answers revealed');
-    if (ph === 'open') btns.push(['Close & reveal answers', '', reveal]);
-    if (!last) btns.push(['Next question →', ph === 'open' ? 'sec' : '', async () => { if (state.phase === 'open') await reveal(); await setState(cur + 1, 'open'); }]);
-    else if (ph === 'reveal') btns.push(['Finish quiz', '', () => setState(cur, 'ended')]);
+function donut(acc, size = 120) {
+  const c = 2 * Math.PI * 44, g = acc == null ? 0 : acc / 100 * c;
+  return `<svg width="${size}" height="${size}" viewBox="0 0 110 110" aria-label="Accuracy ${acc ?? 0}%">
+    <circle cx="55" cy="55" r="44" fill="none" stroke="${acc == null ? '#E4DFEE' : 'var(--red)'}" stroke-width="12"/>
+    <circle cx="55" cy="55" r="44" fill="none" stroke="var(--green)" stroke-width="12" stroke-dasharray="${g} ${c}" transform="rotate(-90 55 55)"/>
+    <text x="55" y="54" text-anchor="middle" style="font-size:20px;font-weight:700;fill:var(--p)">${acc == null ? '–' : acc + '%'}</text>
+    <text x="55" y="70" text-anchor="middle" style="font-size:9px;fill:var(--mut)">accuracy</text></svg>`;
+}
+function statBoxes(o) {
+  return `<div class="stats">
+    <div class="stat" style="background:var(--green)"><b>${o.correct}</b>Correct</div>
+    <div class="stat" style="background:var(--yel)"><b>${o.partial}</b>Partly correct</div>
+    <div class="stat" style="background:var(--red)"><b>${o.incorrect}</b>Incorrect</div>
+    <div class="stat" style="background:#9A95AE"><b>${o.none + o.answering}</b>No answer</div></div>`;
+}
+function qText(q, withKey) {
+  return renderTpl(questions[q].tpl, i => withKey
+    ? `<span class="blank" style="color:var(--green);border-color:var(--green)">${esc(keys[q][i].join(' / '))}</span>`
+    : `<span class="blank">&nbsp;</span>`);
+}
+function chart() {
+  const n = N(), W = 640, H = 220, L = 36, B = 30, T = 12;
+  if (!n) return '';
+  const x = i => L + (n === 1 ? (W - L - 20) / 2 : i * (W - L - 20) / (n - 1));
+  const y = v => T + (100 - v) / 100 * (H - T - B);
+  const pts = [];
+  for (let q = 0; q < n; q++) { const a = qStats(q).acc; if (a != null) pts.push([x(q), y(a), a]); }
+  const avg = classAcc();
+  let s = `<svg viewBox="0 0 ${W} ${H}" style="width:100%;max-width:${W}px" aria-label="Accuracy by question">`;
+  [0, 50, 100].forEach(v => { s += `<line x1="${L}" x2="${W - 10}" y1="${y(v)}" y2="${y(v)}" stroke="#EEEAF5"/><text x="${L - 6}" y="${y(v) + 4}" text-anchor="end" style="font-size:11px;fill:var(--mut)">${v}%</text>`; });
+  if (avg != null) s += `<line x1="${L}" x2="${W - 10}" y1="${y(avg)}" y2="${y(avg)}" stroke="var(--blue)" stroke-dasharray="6 5"/>`;
+  if (pts.length > 1) s += `<polyline fill="none" stroke="var(--p)" stroke-width="3" points="${pts.map(p => p[0] + ',' + p[1]).join(' ')}"/>`;
+  pts.forEach(p => { s += `<circle cx="${p[0]}" cy="${p[1]}" r="5" fill="${p[2] >= 80 ? 'var(--green)' : p[2] >= 50 ? 'var(--yel)' : 'var(--red)'}"/>`; });
+  for (let q = 0; q < n; q++) if (n <= 20 || q % 2 === 0) s += `<text x="${x(q)}" y="${H - 8}" text-anchor="middle" style="font-size:11px;fill:var(--mut)">Q${q + 1}</text>`;
+  return s + '</svg>' + (avg != null ? `<div class="muted" style="font-size:13px"><span style="color:var(--blue)">- - -</span> class average ${avg}%</div>` : '');
+}
+function confetti() {
+  const cols = ['#46178F', '#1368CE', '#26890C', '#D89E00', '#DD5566'];
+  for (let i = 0; i < 60; i++) {
+    const d = document.createElement('div');
+    d.className = 'confetti';
+    d.style.left = Math.random() * 100 + 'vw';
+    d.style.background = cols[i % cols.length];
+    d.style.animationDelay = Math.random() * 0.6 + 's';
+    document.body.appendChild(d);
+    setTimeout(() => d.remove(), 3500);
   }
-  if (ph !== 'ended') btns.push(['End quiz now', 'warn', async () => {
-    if (!confirm('End the quiz now?')) return;
-    if (state.phase === 'open') await reveal();
-    await setState(curIdx() < 0 ? '' : curIdx(), 'ended');
-  }]);
-  $('qInfo').textContent = info;
-  $('qText').innerHTML = cur >= 0 && ph !== 'ended'
-    ? renderTpl(questions[cur].tpl, i => `<span class="blank">${esc(keys[cur][i].join(' / '))}</span>`)
-    : '';
-  const box = $('controls');
-  box.innerHTML = '';
-  btns.forEach(([label, cls, fn]) => {
-    const b = document.createElement('button');
-    b.textContent = label;
-    if (cls) b.className = cls;
-    b.onclick = () => act(fn);
-    box.appendChild(b);
-  });
 }
 
-function playerList() {
-  return Object.entries(players).sort((a, b) => (a[1].joined || 0) - (b[1].joined || 0));
-}
-
-function renderRows() {
+/* ---------- render ---------- */
+function render() {
   if (!roomId) return;
-  const cur = curIdx(), ph = state.phase, list = playerList(), typed = $('showTyped').checked;
-  const live = cur >= 0 && ph !== 'ended' && ph !== 'lobby';
-  const answered = live ? list.filter(([p]) => ansOf(cur, p) !== undefined).length : 0;
-  $('count').textContent = live ? `Answered: ${answered} / ${list.length}` : `Students: ${list.length}`;
-  $('rows').innerHTML = list.map(([p, v], i) => {
-    let cell = '<span class="muted">–</span>';
-    if (live) {
-      const a = ansOf(cur, p);
-      if (a === undefined) cell = '<span class="pill wait">not yet</span>';
-      else cell = mark(cur, a).map((ok, j) =>
-        `<span class="pill ${ok ? 'ok' : 'bad'}">${ok ? '✓' : '✗'}${typed ? ' ' + esc(a[j] || '(empty)') : ''}</span>`).join('');
-    }
-    return `<tr><td>${i + 1}</td><td>${esc(v.name)}</td><td>${cell}</td><td><b>${scoreFor(p)}</b></td></tr>`;
-  }).join('') || '<tr><td colspan="4" class="muted">No students yet.</td></tr>';
+  if (VIEW === 'projector') renderProjector(); else renderTeacher();
 }
-$('showTyped').onchange = renderRows;
+
+function renderProjector() {
+  const ph = state.phase, list = plist();
+  const nm = (p, i) => display.names ? esc(players[p].name) : 'Student ' + (i + 1);
+  let h = '';
+  if (ph === 'lobby') {
+    h = `<div class="card" style="text-align:center">
+      <div class="muted">Join at</div><div class="big link" style="display:inline-block;margin:8px 0">${esc(joinUrl())}</div>
+      <div id="qr" style="margin:10px 0"></div>
+      <h2>${list.length} student(s) joined</h2>
+      <div class="chips">${list.map(([p]) => `<span>${esc(players[p].name)}</span>`).join('')}</div>
+      <div style="margin-top:14px">${flowButtons()}</div></div>`;
+    appEl.innerHTML = h;
+    if (window.qrcode) { const qr = window.qrcode(0, 'M'); qr.addData(joinUrl()); qr.make(); $('qr').innerHTML = qr.createImgTag(6, 8); }
+    return;
+  }
+  if (ph === 'ended') {
+    const acc = classAcc();
+    h = `<div class="card"><div class="row"><h2 style="margin:0">Session summary · ${esc(meta.title)}</h2><div>${toggles().split('</button>')[0]}</button></div></div>
+      <div style="display:flex;gap:20px;align-items:center;flex-wrap:wrap;margin-top:10px">${donut(acc, 150)}<div style="flex:1;min-width:280px">${chart()}</div></div></div>
+      <div class="card"><table><tr><th>Student</th><th>✓ Correct</th><th>◐ Partly</th><th>✗ Incorrect</th><th>Score</th></tr>
+      ${list.map(([p], i) => { const c = { correct: 0, partial: 0, incorrect: 0 }; for (let q = 0; q < N(); q++) { const st = status(q, p); if (c[st] != null) c[st]++; }
+        return `<tr><td>${nm(p, i)}</td><td>${c.correct}</td><td>${c.partial}</td><td>${c.incorrect}</td><td><b>${scoreOf(p)}</b> / ${totalBlanks()}</td></tr>`; }).join('')}</table></div>`;
+    if (lastFx !== 'ended') { lastFx = 'ended'; confetti(); }
+    appEl.innerHTML = h;
+    return;
+  }
+  if (studentMode()) {
+    const done = list.filter(([p]) => progressOf(p) === N()).length;
+    h = `<div class="row" style="margin-bottom:10px"><div><b>${esc(meta.title)}</b> <span class="muted">· Students work at their own pace</span></div><div class="muted">Join: ${esc(joinUrl())}</div></div>
+      <div class="pj"><div class="card" style="margin:0">
+        <div class="row"><h2 style="margin:0">Progress</h2><span class="pill ok">Finished ${done} / ${list.length}</span></div>
+        <table>${list.map(([p], i) => { const pr = progressOf(p), a = accOf(p);
+          return `<tr><td style="width:30%">${nm(p, i)}</td><td><div class="bar"><div style="width:${N() ? pr / N() * 100 : 0}%"></div></div></td><td style="width:70px">${pr}/${N()}</td><td style="width:70px">${a == null ? '–' : a + '%'}</td></tr>`; }).join('') || '<tr><td class="muted">No students yet.</td></tr>'}</table></div>
+      <div class="side" style="text-align:center">${donut(classAcc(), 150)}<div class="muted">Class accuracy so far</div></div></div>
+      <div class="row" style="margin-top:12px"><div>${flowButtons()}</div><div>${toggles().split('</button>')[0]}</button></div></div>`;
+    appEl.innerHTML = h;
+    return;
+  }
+  const q = cur(), o = qStats(q);
+  const answered = o.correct + o.partial + o.incorrect;
+  const side = `<div class="row"><b>Answered ${answered} / ${list.length}</b></div>
+    <div class="bar" style="margin:8px 0 10px"><div style="width:${list.length ? answered / list.length * 100 : 0}%;background:var(--p)"></div></div>` +
+    (display.names
+      ? list.map(([p]) => { const st = status(q, p); const ic = FINAL.includes(st) ? '<span style="color:var(--green)">✓</span>' : st === 'answering' ? '<span style="color:var(--yel)">✎</span>' : '<span class="muted">…</span>';
+          return `<div class="who"><span>${esc(players[p].name)}</span>${ic}</div>`; }).join('')
+      : '<div>' + list.map(([p]) => { const st = status(q, p); const col = FINAL.includes(st) ? 'var(--p)' : st === 'answering' ? 'var(--yel)' : '#DDD8E8';
+          return `<span class="dot" style="background:${col}"></span>`; }).join('') + '</div>');
+  let resp = '';
+  if (ph === 'closed') {
+    const cards = list.map(([p], i) => { const r = rec(q, p); if (!r) return ''; const st = status(q, p);
+      const cls = st === 'correct' ? 'ok' : st === 'partial' ? 'part' : 'bad';
+      const body = display.answers ? r.a.map(x => esc(x || '—')).join(' / ') : '● ● ●';
+      return `<div class="acard ${cls}">${body}${display.names ? `<small>${esc(players[p].name)}</small>` : ''}</div>`; }).join('');
+    resp = `<div class="card" style="margin-top:14px"><div style="display:flex;gap:16px;align-items:center;flex-wrap:wrap">${donut(o.acc)}${statBoxes(o)}</div>
+      <div class="acards">${cards || '<span class="muted">No answers.</span>'}</div></div>`;
+    if (lastFx !== 'closed' + q) { lastFx = 'closed' + q; confetti(); }
+  }
+  h = `<div class="row" style="margin-bottom:10px"><div><b>${esc(meta.title)}</b> <span class="muted">· Question ${q + 1} of ${N()}${ph === 'closed' ? ' · Responses' : ''}</span></div><div class="muted">Join: ${esc(joinUrl())}</div></div>
+    <div class="pj"><div><div class="qcard">${qText(q, display.key)}</div>${resp}</div><div class="side">${side}</div></div>
+    <div class="row" style="margin-top:12px"><div>${flowButtons()}</div><div>${toggles()}</div></div>`;
+  appEl.innerHTML = h;
+}
+
+function renderTeacher() {
+  const ph = state.phase, list = plist(), q = cur();
+  const info = ph === 'lobby' ? `Lobby · ${list.length} student(s) joined`
+    : ph === 'ended' ? 'Quiz ended'
+    : studentMode() ? 'Student-paced · in progress'
+    : `Question ${q + 1} of ${N()} · ${ph === 'open' ? 'answering open' : 'responses shown'}`;
+  let h = `<div class="card"><div class="row"><div><b style="font-size:18px">${esc(meta.title)}</b> <span class="muted">· ${studentMode() ? 'Student-paced' : 'Teacher-paced'} · Room ${roomId}</span></div>
+      <div><button class="sec" data-act="projector">Open projector view ↗</button><button class="sec" data-act="csv">Export CSV</button></div></div>
+    <p style="margin:10px 0 4px">Student link:</p><div class="row"><div class="link" style="flex:1">${esc(joinUrl())}</div><button class="sec" data-act="copy">Copy link</button></div></div>`;
+  h += `<div class="card"><div class="muted">${info}</div>`;
+  if (!studentMode() && q >= 0 && ph !== 'ended') h += `<div class="q" style="margin:6px 0">${qText(q, true)}</div>`;
+  h += `<div class="row"><div>${flowButtons()}</div><div><span class="muted" style="font-size:13px">Projector:</span> ${toggles()}</div></div></div>`;
+
+  if (!studentMode() && q >= 0 && ph !== 'ended') {
+    const o = qStats(q);
+    const fl = (k, l) => `<button class="tog${ui.filter === k ? ' on' : ''}" data-act="filter" data-arg="${k}">${l}</button>`;
+    const keep = p => { const st = status(q, p); return ui.filter === 'all' || ui.filter === st || (ui.filter === 'none' && (st === 'none' || st === 'answering')); };
+    h += `<div class="card"><div class="row"><h2 style="margin:0">This question</h2><div>${fl('all', 'All ' + list.length)}${fl('correct', 'Correct ' + o.correct)}${fl('partial', 'Partly ' + o.partial)}${fl('incorrect', 'Incorrect ' + o.incorrect)}${fl('none', 'Not yet ' + (o.none + o.answering))}
+      <select id="sortSel"><option value="join"${ui.sort === 'join' ? ' selected' : ''}>Join order</option><option value="acc"${ui.sort === 'acc' ? ' selected' : ''}>Lowest accuracy first</option></select></div></div>
+      <table><tr><th>#</th><th>Name</th><th>Answer</th><th>Accuracy</th><th>Score</th></tr>
+      ${list.filter(([p]) => keep(p)).map(([p], i) => { const r = rec(q, p), st = status(q, p);
+        const cell = !r ? '<span class="pill wait">not yet</span>' : r.c.map((ok, j) => `<span class="pill ${ok ? 'ok' : (st === 'answering' ? 'part' : 'bad')}">${ok ? '✓' : '✗'} ${esc(r.a[j] || '(empty)')}</span>`).join('') + (r.tries ? `<span class="muted" style="font-size:12px">try ${r.tries}${st === 'answering' ? ' · trying again' : ''}</span>` : '');
+        const a = accOf(p);
+        return `<tr><td>${i + 1}</td><td>${esc(players[p].name)}</td><td>${cell}</td><td>${a == null ? '–' : a + '%'}</td><td><b>${scoreOf(p)}</b></td></tr>`; }).join('') || '<tr><td colspan="5" class="muted">No students here.</td></tr>'}</table></div>`;
+  } else if (studentMode() && ph !== 'lobby') {
+    h += `<div class="card"><div class="row"><h2 style="margin:0">Students</h2><select id="sortSel"><option value="join"${ui.sort === 'join' ? ' selected' : ''}>Join order</option><option value="acc"${ui.sort === 'acc' ? ' selected' : ''}>Lowest accuracy first</option></select></div>
+      <table><tr><th>#</th><th>Name</th><th>Progress</th><th>Accuracy</th><th>Score</th></tr>
+      ${list.map(([p], i) => { const pr = progressOf(p), a = accOf(p);
+        return `<tr><td>${i + 1}</td><td>${esc(players[p].name)}</td><td><div class="row" style="justify-content:flex-start"><div class="bar" style="width:140px"><div style="width:${N() ? pr / N() * 100 : 0}%"></div></div>${pr}/${N()}</div></td><td>${a == null ? '–' : a + '%'}</td><td><b>${scoreOf(p)}</b></td></tr>`; }).join('') || '<tr><td colspan="5" class="muted">No students yet.</td></tr>'}</table></div>`;
+  } else if (ph === 'lobby') {
+    h += `<div class="card"><h2>Joined</h2><div class="chips">${list.map(([p]) => `<span>${esc(players[p].name)}</span>`).join('') || '<span class="muted" style="background:none">No students yet.</span>'}</div></div>`;
+  }
+
+  if (ph !== 'lobby') {
+    const cell = (q2, p) => { const st = status(q2, p), r = rec(q2, p);
+      if (st === 'correct') return '<div class="cell ok">✓</div>';
+      if (st === 'partial') return `<div class="cell part">${r.score}/${keys[q2].length}</div>`;
+      if (st === 'incorrect') return '<div class="cell bad">✗</div>';
+      if (st === 'answering') return '<div class="cell wait">✎</div>';
+      return '<span class="muted">–</span>'; };
+    h += `<div class="card"><div class="row"><h2 style="margin:0">Report</h2><span class="muted">Class accuracy: ${classAcc() ?? '–'}${classAcc() == null ? '' : '%'}</span></div>
+      ${ph === 'ended' ? `<div style="margin:8px 0">${chart()}</div>` : ''}
+      <div class="scroll"><table class="grid"><tr><th>Student</th>${questions.map((_, i) => `<th>Q${i + 1}</th>`).join('')}<th>Score</th></tr>
+      ${list.map(([p]) => `<tr><td>${esc(players[p].name)}</td>${questions.map((_, i) => `<td>${cell(i, p)}</td>`).join('')}<td><b>${scoreOf(p)}</b>/${totalBlanks()}</td></tr>`).join('')}
+      <tr><td class="muted">Accuracy</td>${questions.map((_, i) => { const a = qStats(i).acc; return `<td class="muted">${a == null ? '–' : a + '%'}</td>`; }).join('')}<td></td></tr></table></div></div>`;
+  }
+  appEl.innerHTML = h;
+}
 
 /* ---------- CSV ---------- */
-$('btnCsv').onclick = () => {
-  const N = questions.length;
-  const head = ['Name', 'Total', 'Out of'];
-  for (let q = 0; q < N; q++) head.push(`Q${q + 1} (/${keys[q].length})`);
-  for (let q = 0; q < N; q++) head.push(`Q${q + 1} answers`);
-  const rows = playerList().map(([p, v]) => {
+function exportCsv() {
+  const head = ['Name', 'Total', 'Out of', 'Accuracy %'];
+  for (let q = 0; q < N(); q++) head.push(`Q${q + 1} (/${keys[q].length})`);
+  for (let q = 0; q < N(); q++) head.push(`Q${q + 1} answers`);
+  const rows = plist().map(([p, v]) => {
     const sc = [], ty = [];
-    for (let q = 0; q < N; q++) {
-      const a = ansOf(q, p);
-      if (a === undefined) { sc.push(''); ty.push(''); }
-      else { sc.push(mark(q, a).filter(Boolean).length); ty.push(toArr(a).join(' | ')); }
-    }
-    return [v.name, scoreFor(p), totalBlanks(), ...sc, ...ty];
+    for (let q = 0; q < N(); q++) { const r = rec(q, p); sc.push(r ? r.score : ''); ty.push(r ? r.a.join(' | ') : ''); }
+    return [v.name, scoreOf(p), totalBlanks(), accOf(p) ?? '', ...sc, ...ty];
   });
   const csv = '﻿' + [head, ...rows].map(r => r.map(c => '"' + String(c).replace(/"/g, '""') + '"').join(',')).join('\r\n');
   const d = new Date();
   const date = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
   const a = document.createElement('a');
   a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
-  a.download = `${title.replace(/[^\w\- ]+/g, '').trim() || 'Quiz'}_${date}.csv`;
+  a.download = `${(meta.title || 'Quiz').replace(/[^\w\- ]+/g, '').trim() || 'Quiz'}_${date}.csv`;
   a.click();
-};
+}
 
 /* ---------- start ---------- */
 ready().then(u => {
   uid = u.uid;
-  $('btnCreate').disabled = false;
-  const id = new URLSearchParams(location.search).get('room');
+  const id = P.get('room');
   if (id) resume(id);
-}).catch(e => msg('Sign-in failed: ' + e.message + ' (check that Anonymous sign-in is enabled in Firebase)'));
+  else if (VIEW === 'teacher') { $('setup').classList.remove('hidden'); $('btnCreate').disabled = false; }
+  else msg('No room. Open the projector view from the teacher page.');
+}).catch(e => msg('Sign-in failed: ' + e.message));
 </script>
 </body>
 </html>
