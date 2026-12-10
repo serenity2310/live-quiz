@@ -35,6 +35,10 @@ button:disabled{opacity:.45}
 .rv{border-top:1px solid #EEEAF5;padding:10px 0}
 .rv .q{font-size:17px;line-height:2.1;margin:4px 0}
 .pill{display:inline-block;padding:3px 10px;border-radius:14px;font-size:14px;margin:0 4px 4px 0;font-weight:500}
+select.b{font:inherit;font-size:19px;padding:3px 6px;border:0;border-bottom:3px solid var(--blue);background:#EEF4FC;color:var(--blue);font-weight:700;border-radius:6px 6px 0 0;max-width:100%}
+.tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:6px}
+button.tile{max-width:none;margin:0;padding:22px 12px;font-size:20px;line-height:1.3;border-radius:14px}
+@media(max-width:480px){.tiles{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
@@ -132,16 +136,23 @@ function render() {
   showQ(q, { live: ph === 'open' && !recs[q]?.done, timeUp: ph === 'closed' && !recs[q]?.done });
 }
 
+const TILE = ['#DD5566', '#1368CE', '#D89E00', '#26890C', '#8E44AD', '#0E9AA7'];
+const blanksOf = q => toArr(questions[q].b);
+const maxTries = (q, i) => blanksOf(q)[i]?.t === 'c' ? 1 : 2;
+
 function showQ(q, { live, timeUp }) {
-  const ks = keys[q], n = ks.length;
+  const Q = questions[q], B = blanksOf(q), ks = keys[q], n = ks.length;
   const r = recs[q] || { a: Array(n).fill(''), c: Array(n).fill(false), tries: 0, done: false };
-  const reveal = r.done || timeUp;
-  let h = `<div class="muted">Question ${q + 1} of ${N()}</div><div class="q">` + renderTpl(questions[q].tpl, i => {
+  const fin = i => r.done || timeUp || r.tries >= maxTries(q, i);
+  let h = `<div class="muted">Question ${q + 1} of ${N()}</div><div class="q">` + renderTpl(Q.tpl, i => {
     if (r.c[i]) return `<span class="chip ok">${esc(r.a[i])} ✓</span>`;
-    if (reveal) return `<span class="chip bad strike">${esc(r.a[i] || '—')}</span><span class="fix">→ ${esc(ks[i][0])}</span>`;
+    if (fin(i)) return `<span class="chip bad strike">${esc(r.a[i] || '—')}</span><span class="fix">→ ${esc(ks[i][0])}</span>`;
+    if (Q.mc) return '<span class="chip wait">&nbsp;?&nbsp;</span>';
+    if (live && B[i]?.t === 'c') return `<select class="b" data-i="${i}"><option value="">Choose…</option>${toArr(B[i].o).map(o => `<option>${esc(o)}</option>`).join('')}</select>`;
     if (live) return `<input class="b${r.tries ? ' wrong' : ''}" data-i="${i}" value="${esc(r.a[i] || '')}" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false">`;
     return '<span class="chip wait">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</span>';
   }) + '</div>';
+  if (Q.mc && live) h += `<div class="tiles">${toArr(B[0].o).map((o, j) => `<button class="tile" data-o="${esc(o)}" style="background:${TILE[j % TILE.length]}">${esc(o)}</button>`).join('')}</div>`;
   const sc = r.c.filter(Boolean).length;
   if (r.done) {
     if (sc === n) h += `<div class="banner b-ok">Correct! 🎉 +${sc}</div>`;
@@ -150,7 +161,8 @@ function showQ(q, { live, timeUp }) {
   } else if (timeUp) h += `<div class="banner b-bad">Time's up! Here are the answers.</div>`;
   else if (r.tries === 1) h += `<div class="banner b-try">Not quite. Try again! 1 more try</div>`;
 
-  if (live) h += `<button id="sub">Submit</button><p id="e" class="err"></p>`;
+  if (live && !Q.mc) h += `<button id="sub">Submit</button><p id="e" class="err"></p>`;
+  else if (live) h += `<p id="e" class="err"></p>`;
   else if (studentMode()) h += `<button id="nx">${q + 1 < N() ? 'Next question →' : 'See my results'}</button>`;
   else h += `<p class="muted" style="margin-top:14px">Waiting for the next question…</p>`;
   box.innerHTML = h;
@@ -163,27 +175,30 @@ function showQ(q, { live, timeUp }) {
     x.onkeydown = e => { if (e.key !== 'Enter') return; e.preventDefault(); if (k < inputs.length - 1) inputs[k + 1].focus(); else submit(q); };
   });
   if (inputs[0]) inputs[0].focus();
+  box.querySelectorAll('button.tile').forEach(t => { t.onclick = () => submit(q, { 0: t.dataset.o }); });
   const sub = document.getElementById('sub'); if (sub) sub.onclick = () => submit(q);
   const nx = document.getElementById('nx'); if (nx) nx.onclick = () => { idx = q + 1; render(); window.scrollTo(0, 0); };
 }
 
-async function submit(q) {
+async function submit(q, preset) {
   const ks = keys[q], n = ks.length;
   const r = recs[q] || { a: Array(n).fill(''), c: Array(n).fill(false), tries: 0, done: false };
-  const vals = {};
-  box.querySelectorAll('input.b').forEach(x => { vals[+x.dataset.i] = x.value.trim(); });
-  if (Object.values(vals).some(v => !v) && !confirm('Some blanks are empty. Submit anyway?')) return;
-  const a = ks.map((_, i) => r.c[i] ? r.a[i] : (vals[i] ?? ''));
-  const c = ks.map((alts, i) => !!r.c[i] || isOk(a[i], alts));
+  const vals = preset || {};
+  if (!preset) box.querySelectorAll('input.b, select.b').forEach(x => { vals[+x.dataset.i] = x.value.trim(); });
+  if (!preset && Object.values(vals).some(v => !v) && !confirm('Some blanks are empty. Submit anyway?')) return;
+  const open = i => !r.c[i] && r.tries < maxTries(q, i);
+  const a = ks.map((_, i) => open(i) ? (vals[i] ?? '') : (r.a[i] ?? ''));
+  const c = ks.map((alts, i) => !!r.c[i] || (open(i) && isOk(a[i], alts)));
   const tries = r.tries + 1;
-  const done = c.every(Boolean) || tries >= 2;
-  const btn = document.getElementById('sub'); if (btn) btn.disabled = true;
+  const done = ks.every((_, i) => c[i] || tries >= maxTries(q, i));
+  box.querySelectorAll('button').forEach(b => { b.disabled = true; });
+  const btn = document.getElementById('sub');
   try {
     await set(R(`answers/${q}/${uid}`), { a, c, tries, done, t: serverTimestamp() });
     recs[q] = { a, c, tries, done };
   } catch (e) {
     const el = document.getElementById('e'); if (el) el.textContent = 'Sorry, this question is closed.';
-    if (btn) btn.disabled = false;
+    box.querySelectorAll('button').forEach(b => { b.disabled = false; });
     return;
   }
   render();
