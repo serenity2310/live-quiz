@@ -56,6 +56,9 @@ th{color:var(--mut);font-weight:500}
 .confetti{position:fixed;top:-12px;width:10px;height:14px;border-radius:2px;animation:fall 2.6s ease-in forwards;z-index:9;pointer-events:none}
 @keyframes fall{to{transform:translateY(105vh) rotate(600deg);opacity:.6}}
 .big{font-size:30px;font-weight:700}
+.tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:12px 0}
+.tile{border-radius:12px;color:#fff;font-weight:700;font-size:20px;padding:16px;text-align:center;line-height:1.3}
+.tile small{display:block;font-size:13px;font-weight:500;margin-top:4px}
 .chips span{display:inline-block;background:#EFEAF8;color:var(--p);border-radius:16px;padding:5px 12px;margin:4px;font-weight:500}
 @media(max-width:800px){.pj{grid-template-columns:1fr}.stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
 </style>
@@ -73,7 +76,7 @@ th{color:var(--mut);font-weight:500}
       <label><input type="radio" name="mode" value="student"> Student-paced: students go through the questions at their own pace</label>
     </div>
     <b>Paste questions</b>
-    <p class="muted" style="margin:4px 0 8px">One question per line · blanks in [square brackets] · more than one accepted answer: [became|had become] · new line inside a question: //</p>
+    <p class="muted" style="margin:4px 0 8px">One question per line · fill-in blank: [answer] or [became|had become] · choices: {yourself|*himself|herself} with * on the correct one · only one { } in a line = MC with big tiles; otherwise { } becomes a dropdown · new line inside a question: //</p>
     <textarea id="src" placeholder="1. She was born [in] 2010.&#10;Incredibly, (10) [at] the age of 31, he [became|had become] the CEO of the company."></textarea>
     <p><label><input type="checkbox" id="cs"> Capital letters must match</label></p>
     <button id="btnPrev" class="sec">Preview</button><button id="btnCreate" disabled>Create room</button>
@@ -123,14 +126,21 @@ function parse(text) {
     let line = raw.replace(/\t+/g, ' ').trim();
     if (/^".*"$/.test(line)) line = line.slice(1, -1).replace(/""/g, '"').trim();
     if (!line) return;
-    const k = [];
-    const tpl = line.replace(/\[([^\]]*)\]/g, (m, inner) => {
-      k.push(inner.split('|').map(s => s.trim()).filter(Boolean));
+    const k = [], b = []; let bad = '';
+    const tpl = line.replace(/\[([^\]]*)\]|\{([^}]*)\}/g, (m, fill, choice) => {
+      if (fill !== undefined) { k.push(fill.split('|').map(s => s.trim()).filter(Boolean)); b.push({ t: 'f' }); }
+      else {
+        const o = choice.split('|').map(s => s.trim()).filter(Boolean);
+        const right = o.filter(x => x.startsWith('*')).map(x => x.slice(1).trim());
+        if (o.length < 2 || !right.length) bad = 'a { } needs at least 2 choices and one marked with *';
+        k.push(right); b.push({ t: 'c', o: o.map(x => x.replace(/^\*/, '').trim()) });
+      }
       return '{{' + (k.length - 1) + '}}';
     }).replace(/\s*\/\/\s*/g, '\n');
-    if (!k.length) errors.push(`Line ${li + 1}: no [blank] found`);
+    if (!k.length) errors.push(`Line ${li + 1}: no [blank] or {choice} found`);
+    else if (bad) errors.push(`Line ${li + 1}: ${bad}`);
     else if (k.some(a => !a.length)) errors.push(`Line ${li + 1}: empty [ ]`);
-    else { qs.push({ tpl, n: k.length }); ks.push(k); }
+    else { qs.push({ tpl, n: k.length, b, mc: b.length === 1 && b[0].t === 'c' }); ks.push(k); }
   });
   return { qs, ks, errors };
 }
@@ -197,7 +207,9 @@ function showPreview() {
   if (r.errors.length) h += '<p class="err">' + r.errors.map(esc).join('<br>') + '</p>';
   h += `<p class="muted">${r.qs.length} question(s) · ${r.ks.reduce((s, k) => s + k.length, 0)} blank(s)</p>`;
   h += r.qs.map((q, qi) => `<div style="border-top:1px solid #EEEAF5;padding-top:6px"><span class="muted">Q${qi + 1}</span><div class="q" style="font-size:17px">` +
-    renderTpl(q.tpl, i => `<span class="blank">${esc(r.ks[qi][i].join(' / '))}</span>`) + '</div></div>').join('');
+    renderTpl(q.tpl, i => q.b[i].t === 'c'
+      ? `<span class="blank" style="font-weight:500">${q.b[i].o.map(o => r.ks[qi][i].includes(o) ? `<b style="color:var(--green)">${esc(o)}</b>` : esc(o)).join(' / ')}</span>`
+      : `<span class="blank">${esc(r.ks[qi][i].join(' / '))}</span>`) + (q.mc ? ' <span class="pill wait">MC</span>' : '') + '</div></div>').join('');
   $('prevOut').innerHTML = h;
   return r;
 }
@@ -306,9 +318,22 @@ function statBoxes(o) {
     <div class="stat" style="background:#9A95AE"><b>${o.none + o.answering}</b>No answer</div></div>`;
 }
 function qText(q, withKey) {
-  return renderTpl(questions[q].tpl, i => withKey
-    ? `<span class="blank" style="color:var(--green);border-color:var(--green)">${esc(keys[q][i].join(' / '))}</span>`
-    : `<span class="blank">&nbsp;</span>`);
+  const B = toArr(questions[q].b);
+  return renderTpl(questions[q].tpl, i => {
+    if (questions[q].mc) return `<span class="blank">&nbsp;</span>`;
+    if (withKey) return `<span class="blank" style="color:var(--green);border-color:var(--green)">${esc(keys[q][i].join(' / '))}</span>`;
+    if (B[i]?.t === 'c') return `<span class="blank" style="color:var(--mut);font-weight:500">${esc(toArr(B[i].o).join(' / '))}</span>`;
+    return `<span class="blank">&nbsp;</span>`;
+  });
+}
+const TILE = ['#DD5566', '#1368CE', '#D89E00', '#26890C', '#8E44AD', '#0E9AA7'];
+function tiles(q, key, withCounts) {
+  if (!questions[q].mc) return '';
+  const o = toArr(toArr(questions[q].b)[0].o), right = keys[q][0];
+  const cnt = {};
+  if (withCounts) for (const p of Object.keys(players)) { const r = rec(q, p); if (r) cnt[r.a[0]] = (cnt[r.a[0]] || 0) + 1; }
+  return `<div class="tiles">${o.map((x, i) => { const ok = right.includes(x);
+    return `<div class="tile" style="background:${TILE[i % TILE.length]};${key && !ok ? 'opacity:.35' : ''}">${esc(x)}${key && ok ? ' ✓' : ''}${withCounts ? `<small>${cnt[x] || 0} answered</small>` : ''}</div>`; }).join('')}</div>`;
 }
 function chart() {
   const n = N(), W = 640, H = 220, L = 36, B = 30, T = 12;
@@ -403,7 +428,7 @@ function renderProjector() {
     if (lastFx !== 'closed' + q) { lastFx = 'closed' + q; confetti(); }
   }
   h = `<div class="row" style="margin-bottom:10px"><div><b>${esc(meta.title)}</b> <span class="muted">· Question ${q + 1} of ${N()}${ph === 'closed' ? ' · Responses' : ''}</span></div><div class="muted">Join: ${esc(joinUrl())}</div></div>
-    <div class="pj"><div><div class="qcard">${qText(q, display.key)}</div>${resp}</div><div class="side">${side}</div></div>
+    <div class="pj"><div><div class="qcard">${qText(q, display.key)}${tiles(q, display.key, ph === 'closed')}</div>${resp}</div><div class="side">${side}</div></div>
     <div class="row" style="margin-top:12px"><div>${flowButtons()}</div><div>${toggles()}</div></div>`;
   appEl.innerHTML = h;
 }
@@ -418,7 +443,7 @@ function renderTeacher() {
       <div><button class="sec" data-act="projector">Open projector view ↗</button><button class="sec" data-act="csv">Export CSV</button></div></div>
     <p style="margin:10px 0 4px">Student link:</p><div class="row"><div class="link" style="flex:1">${esc(joinUrl())}</div><button class="sec" data-act="copy">Copy link</button></div></div>`;
   h += `<div class="card"><div class="muted">${info}</div>`;
-  if (!studentMode() && q >= 0 && ph !== 'ended') h += `<div class="q" style="margin:6px 0">${qText(q, true)}</div>`;
+  if (!studentMode() && q >= 0 && ph !== 'ended') h += `<div class="q" style="margin:6px 0">${qText(q, true)}</div>${tiles(q, true, true)}`;
   h += `<div class="row"><div>${flowButtons()}</div><div><span class="muted" style="font-size:13px">Projector:</span> ${toggles()}</div></div></div>`;
 
   if (!studentMode() && q >= 0 && ph !== 'ended') {
