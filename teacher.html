@@ -39,7 +39,7 @@ th{color:var(--mut);font-weight:500}
 .cell{border-radius:6px;padding:4px 0;font-weight:700;font-size:13px}
 .row{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px}
 .link{font-family:Consolas,monospace;background:#EFEAF8;padding:8px 10px;border-radius:8px;word-break:break-all}
-.hidden{display:none}
+.hidden{display:none!important}
 .bar{height:8px;background:#EFECF5;border-radius:4px;overflow:hidden;min-width:80px}
 .bar>div{height:8px;background:var(--green)}
 .pj{display:grid;grid-template-columns:minmax(0,1fr) 260px;gap:14px}
@@ -62,18 +62,57 @@ th{color:var(--mut);font-weight:500}
 .qrov{position:fixed;inset:0;background:rgba(38,33,92,.82);display:flex;align-items:center;justify-content:center;z-index:20}
 .qrbox{background:#fff;border-radius:20px;padding:24px 30px;text-align:center;max-width:94vw}
 .qrbox img{width:min(62vh,80vw);height:auto;image-rendering:pixelated}
+.f4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:6px 0 12px}
+.f4 label{font-size:13px;color:var(--mut)}
+.bk{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid #EEEAF5;flex-wrap:wrap}
+.bk:last-child{border-bottom:0}
+.bk .t{font-weight:700}.bk small{display:block;color:var(--mut);font-size:12px}
+.bk button{font-size:13px;padding:6px 12px;margin:2px}
+.tag{display:inline-block;background:#EFEAF8;color:var(--p);border-radius:8px;padding:1px 8px;font-size:12px;margin-right:6px;font-weight:700}
+.login{max-width:460px;margin:40px auto;text-align:center}
 .chips span{display:inline-block;background:#EFEAF8;color:var(--p);border-radius:16px;padding:5px 12px;margin:4px;font-weight:500}
-@media(max-width:800px){.pj{grid-template-columns:1fr}.stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:800px){.f4{grid-template-columns:repeat(2,minmax(0,1fr))}.pj{grid-template-columns:1fr}.stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
 </style>
 </head>
 <body>
-<header><b id="hdr">Live Quiz</b><span><a href="teacher.html" id="newLink">+ New quiz</a></span></header>
+<header><b id="hdr">Live Quiz</b><span><span id="acct" style="font-size:13px;margin-right:14px"></span><a href="teacher.html" id="newLink">+ New quiz</a></span></header>
 <main>
+<section id="login" class="hidden">
+  <div class="card login">
+    <h2>Live Quiz · Teacher</h2>
+    <p class="muted">Sign in with Google to use your question bank on any computer.</p>
+    <button id="btnGoogle">Sign in with Google</button><br>
+    <button id="btnGuest" class="tog">Continue without signing in (no question bank)</button>
+  </div>
+</section>
 <section id="setup" class="hidden">
+  <div class="card" id="bankCard">
+    <div class="row"><h2 style="margin:0">Question bank</h2>
+      <div><select id="bankCls"><option value="">All classes</option></select>
+      <input type="text" id="bankQ" placeholder="Search title, topic or question" style="width:260px"></div></div>
+    <div id="bankList" style="margin-top:8px"></div>
+  </div>
   <div class="card">
-    <h2>New quiz</h2>
-    <label class="muted">Quiz title (used in the CSV file name)</label>
-    <input type="text" id="title" placeholder="EP6A M3L3 Prepositions" style="margin:6px 0 14px">
+    <div class="row"><h2 style="margin:0" id="formHead">New quiz</h2><button class="tog hidden" id="btnClear">Clear form</button></div>
+    <div style="margin:8px 0 4px"><b>For</b>
+      <label style="margin-left:10px"><input type="radio" name="kind" value="class" checked> EPLC class</label>
+      <label style="margin-left:10px"><input type="radio" name="kind" value="private"> Private student</label></div>
+    <div class="f4" id="fClass">
+      <div><label>Class</label><input type="text" id="cls" list="clsList" placeholder="EP6A"></div>
+      <div><label>Book</label><input type="text" id="book" placeholder="3"></div>
+      <div><label>Page</label><input type="text" id="page" placeholder="24"></div>
+      <div><label>Topic</label><input type="text" id="topicC" placeholder="Prepositions"></div>
+    </div>
+    <div class="f4 hidden" id="fPriv">
+      <div><label>Student</label><input type="text" id="stu" list="stuList" placeholder="Viann"></div>
+      <div><label>School level</label><input type="text" id="lvl" list="lvlList" placeholder="S1"></div>
+      <div style="grid-column:span 2"><label>Topic</label><input type="text" id="topicP" placeholder="Tenses"></div>
+    </div>
+    <datalist id="clsList"><option>EP4A</option><option>EP5B</option><option>EP5C</option><option>EP6A</option><option>EP6X</option><option>E1A</option><option>E2A</option></datalist>
+    <datalist id="stuList"><option>Viann</option><option>Jeslyn</option></datalist>
+    <datalist id="lvlList"><option>P4</option><option>P5</option><option>P6</option><option>S1</option><option>S2</option><option>S3</option></datalist>
+    <label class="muted">Quiz title (filled in for you from the boxes above; used in the CSV file name)</label>
+    <input type="text" id="title" placeholder="EP6A · Book 3 · p.24 · Prepositions" style="margin:6px 0 14px">
     <div style="margin-bottom:14px"><b>Mode</b><br>
       <label><input type="radio" name="mode" value="teacher" checked> Teacher-paced: you control when to move on</label><br>
       <label><input type="radio" name="mode" value="student"> Student-paced: students go through the questions at their own pace</label>
@@ -82,7 +121,8 @@ th{color:var(--mut);font-weight:500}
     <p class="muted" style="margin:4px 0 8px">One question per line · fill-in blank: [answer] or [became|had become] · choices: {yourself|*himself|herself} with * on the correct one · only one { } in a line = MC with big tiles; otherwise { } becomes a dropdown · new line inside a question: //</p>
     <textarea id="src" placeholder="1. She was born [in] 2010.&#10;Incredibly, (10) [at] the age of 31, he [became|had become] the CEO of the company."></textarea>
     <p><label><input type="checkbox" id="cs"> Capital letters must match</label></p>
-    <button id="btnPrev" class="sec">Preview</button><button id="btnCreate" disabled>Create room</button>
+    <button id="btnPrev" class="sec">Preview</button><span id="saveBtns"><button id="btnSave" class="sec">Save to bank</button><button id="btnSaveNew" class="sec hidden">Save as a new copy</button></span><button id="btnCreate" disabled>Create room</button>
+    <span id="saveMsg" class="muted"></span>
     <div id="prevOut"></div>
   </div>
 </section>
@@ -93,8 +133,8 @@ th{color:var(--mut);font-weight:500}
 <script type="module">
 import { firebaseConfig } from './config.js';
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-import { getAuth, signInAnonymously, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-import { getDatabase, ref, set, update, get, onValue, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
+import { getAuth, signInAnonymously, onAuthStateChanged, GoogleAuthProvider, signInWithPopup, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import { getDatabase, ref, set, update, get, onValue, remove, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
 
 const fb = initializeApp(firebaseConfig);
 const auth = getAuth(fb);
@@ -115,12 +155,6 @@ let display = { names: false, answers: false, key: false };
 let players = {}, answers = {};
 const ui = { filter: 'all', sort: 'join', qr: false };
 let lastFx = '';
-
-function ready() {
-  return new Promise((res, rej) => {
-    const off = onAuthStateChanged(auth, u => { if (u) { off(); res(u); } else { signInAnonymously(auth).catch(rej); } });
-  });
-}
 
 /* ---------- parsing and marking ---------- */
 function parse(text) {
@@ -220,12 +254,114 @@ function showPreview() {
   return r;
 }
 $('btnPrev').onclick = showPreview;
-$('btnCreate').onclick = async () => {
+/* ---------- question bank ---------- */
+let bank = {}, editingId = '', titleTouched = false, bankOff = null;
+const signedIn = () => !!(auth.currentUser && !auth.currentUser.isAnonymous);
+const kind = () => document.querySelector('input[name=kind]:checked').value;
+const vals = ids => Object.fromEntries(ids.map(i => [i, $(i).value.trim()]));
+function tagsFromForm() {
+  if (kind() === 'class') { const v = vals(['cls', 'book', 'page', 'topicC']); return { kind: 'class', cls: v.cls.toUpperCase(), book: v.book, page: v.page, topic: v.topicC }; }
+  const v = vals(['stu', 'lvl', 'topicP']); return { kind: 'private', student: v.stu, level: v.lvl.toUpperCase(), topic: v.topicP };
+}
+function autoTitle(t) {
+  const parts = t.kind === 'class'
+    ? [t.cls, t.book && 'Book ' + t.book, t.page && 'p.' + t.page, t.topic]
+    : [t.student, t.level, t.topic];
+  return parts.filter(Boolean).join(' · ');
+}
+function syncKind() {
+  $('fClass').classList.toggle('hidden', kind() !== 'class');
+  $('fPriv').classList.toggle('hidden', kind() !== 'private');
+  if (!titleTouched) $('title').value = autoTitle(tagsFromForm());
+}
+document.querySelectorAll('input[name=kind]').forEach(x => x.onchange = syncKind);
+['cls', 'book', 'page', 'topicC', 'stu', 'lvl', 'topicP'].forEach(i => $(i).addEventListener('input', syncKind));
+$('title').addEventListener('input', () => { titleTouched = $('title').value.trim() !== ''; });
+const groupOf = e => e.kind === 'private' ? 'Private · ' + (e.student || '?') : (e.cls || 'Other');
+const numCmp = (a, b) => String(a || '').localeCompare(String(b || ''), undefined, { numeric: true });
+function renderBank() {
+  if (!signedIn()) { $('bankCard').innerHTML = '<h2 style="margin:0 0 4px">Question bank</h2><p class="muted" style="margin:0">Sign in with Google to save and reuse quizzes. <a href="#" id="goLogin">Sign in</a></p>'; $('goLogin').onclick = e => { e.preventDefault(); google(); }; $('saveBtns').classList.add('hidden'); return; }
+  const list = Object.entries(bank);
+  const groups = [...new Set(list.map(([, e]) => groupOf(e)))].sort(numCmp);
+  const sel = $('bankCls'), keep = sel.value;
+  sel.innerHTML = '<option value="">All classes</option>' + groups.map(g => `<option${g === keep ? ' selected' : ''}>${esc(g)}</option>`).join('');
+  const q = $('bankQ').value.trim().toLowerCase();
+  const shown = list.filter(([, e]) => (!sel.value || groupOf(e) === sel.value) && (!q || [e.title, e.topic, e.src].join(' ').toLowerCase().includes(q)))
+    .sort((x, y) => numCmp(groupOf(x[1]), groupOf(y[1])) || numCmp(x[1].book, y[1].book) || numCmp(x[1].page, y[1].page) || numCmp(x[1].level, y[1].level) || numCmp(x[1].title, y[1].title));
+  $('bankList').innerHTML = shown.map(([id, e]) => {
+    const d = e.updated ? new Date(e.updated) : null;
+    return `<div class="bk"><div><span class="tag">${esc(groupOf(e))}</span><span class="t">${esc(e.title || 'Untitled')}</span>
+      <small>${e.n || 0} question(s) · ${e.mode === 'student' ? 'Student-paced' : 'Teacher-paced'}${d ? ' · saved ' + d.toLocaleDateString('en-GB') : ''}${id === editingId ? ' · <b>open in the form below</b>' : ''}</small></div>
+      <div><button class="sec" data-bk="load" data-id="${id}">Open</button><button data-bk="start" data-id="${id}">Start room</button><button class="warn" data-bk="del" data-id="${id}">Delete</button></div></div>`;
+  }).join('') || `<p class="muted">${list.length ? 'No quizzes match.' : 'Nothing saved yet. Fill in the form below and press “Save to bank”.'}</p>`;
+}
+$('bankCls').onchange = renderBank;
+$('bankQ').oninput = renderBank;
+function fillForm(id) {
+  const e = bank[id]; if (!e) return;
+  editingId = id;
+  document.querySelector(`input[name=kind][value=${e.kind === 'private' ? 'private' : 'class'}]`).checked = true;
+  $('cls').value = e.cls || ''; $('book').value = e.book || ''; $('page').value = e.page || ''; $('topicC').value = e.kind === 'class' ? e.topic || '' : '';
+  $('stu').value = e.student || ''; $('lvl').value = e.level || ''; $('topicP').value = e.kind === 'private' ? e.topic || '' : '';
+  $('title').value = e.title || ''; titleTouched = !!e.title && e.title !== autoTitle(e);
+  document.querySelector(`input[name=mode][value=${e.mode === 'student' ? 'student' : 'teacher'}]`).checked = true;
+  $('src').value = e.src || ''; $('cs').checked = !!e.cs;
+  syncKind(); formState(); showPreview(); renderBank();
+  $('formHead').scrollIntoView({ behavior: 'smooth' });
+}
+function formState() {
+  $('formHead').textContent = editingId ? 'Editing: ' + ($('title').value || 'quiz') : 'New quiz';
+  $('btnSave').textContent = editingId ? 'Save changes' : 'Save to bank';
+  $('btnSaveNew').classList.toggle('hidden', !editingId);
+  $('btnClear').classList.toggle('hidden', !editingId);
+}
+$('btnClear').onclick = () => {
+  editingId = ''; titleTouched = false;
+  ['cls', 'book', 'page', 'topicC', 'stu', 'lvl', 'topicP', 'title', 'src'].forEach(i => $(i).value = '');
+  $('cs').checked = false; $('prevOut').innerHTML = ''; formState(); renderBank();
+};
+async function saveBank(asNew) {
   const r = showPreview();
-  if (r.errors.length || !r.qs.length) { alert('Please fix the problems in the preview first.'); return; }
-  const title = $('title').value.trim() || 'Quiz';
-  const cs = $('cs').checked;
-  const mode = document.querySelector('input[name=mode]:checked').value;
+  if (!r.qs.length) { alert('Please paste at least one question first.'); return; }
+  if (r.errors.length && !confirm('Some lines have problems (see the preview). Save anyway?')) return;
+  const t = tagsFromForm();
+  if (t.kind === 'class' && !t.cls) { alert('Please fill in the class.'); return; }
+  if (t.kind === 'private' && !t.student) { alert('Please fill in the student name.'); return; }
+  const id = (!asNew && editingId) || ('q' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6));
+  const e = { ...t, title: $('title').value.trim() || autoTitle(t), src: $('src').value, cs: $('cs').checked,
+    mode: document.querySelector('input[name=mode]:checked').value, n: r.qs.length, updated: serverTimestamp() };
+  try {
+    await set(ref(db, `banks/${uid}/${id}`), e);
+    editingId = id; formState();
+    $('saveMsg').textContent = 'Saved ✓'; setTimeout(() => { $('saveMsg').textContent = ''; }, 2500);
+  } catch (err) { alert('Could not save: ' + err.message); }
+}
+$('btnSave').onclick = () => saveBank(false);
+$('btnSaveNew').onclick = () => saveBank(true);
+$('bankList').addEventListener('click', async ev => {
+  const b = ev.target.closest('[data-bk]'); if (!b) return;
+  const id = b.dataset.id, e = bank[id]; if (!e) return;
+  if (b.dataset.bk === 'load') fillForm(id);
+  else if (b.dataset.bk === 'del') {
+    if (!confirm(`Delete “${e.title}” from your question bank? This can't be undone.`)) return;
+    try { await remove(ref(db, `banks/${uid}/${id}`)); if (editingId === id) { editingId = ''; formState(); } } catch (err) { alert('Could not delete: ' + err.message); }
+  } else if (b.dataset.bk === 'start') {
+    const r = parse(e.src || '');
+    if (r.errors.length || !r.qs.length) { alert('This quiz has problems. Press “Open” to check the preview.'); return; }
+    createRoom(e.title || 'Quiz', !!e.cs, e.mode === 'student' ? 'student' : 'teacher', r);
+  }
+});
+function startBank() {
+  renderBank();
+  if (!signedIn()) return;
+  $('saveBtns').classList.remove('hidden');
+  if (bankOff) bankOff();
+  bankOff = onValue(ref(db, `banks/${uid}`), s => { bank = s.val() || {}; renderBank(); },
+    err => { $('bankList').innerHTML = `<p class="err">Could not open the question bank (${esc(err.message)}). The database rules may need updating.</p>`; });
+}
+
+/* ---------- create room ---------- */
+async function createRoom(title, cs, mode, r) {
   const ch = 'abcdefghjkmnpqrstuvwxyz23456789';
   let id = ''; for (let i = 0; i < 7; i++) id += ch[Math.floor(Math.random() * ch.length)];
   $('btnCreate').disabled = true;
@@ -234,14 +370,20 @@ $('btnCreate').onclick = async () => {
     await update(ref(db, `rooms/${id}`), { questions: r.qs, keys: r.ks, state: { current: '', phase: 'lobby' }, display: { names: false, answers: false, key: false } });
   } catch (e) { msg('Could not create the room: ' + e.message); $('btnCreate').disabled = false; return; }
   meta = { owner: uid, title, cs, mode }; questions = r.qs; keys = r.ks;
+  if (bankOff) { bankOff(); bankOff = null; }
   enterRoom(id);
+}
+$('btnCreate').onclick = () => {
+  const r = showPreview();
+  if (r.errors.length || !r.qs.length) { alert('Please fix the problems in the preview first.'); return; }
+  createRoom($('title').value.trim() || 'Quiz', $('cs').checked, document.querySelector('input[name=mode]:checked').value, r);
 };
 
 async function resume(id) {
   try {
     const m = (await get(ref(db, `rooms/${id}/meta`))).val();
     if (!m) { msg('Room not found.'); return; }
-    if (m.owner !== uid) { msg('This room was created in another browser. Open it there, or create a new quiz.'); return; }
+    if (m.owner !== uid) { msg('This room was created with another account or browser. Open it there, or create a new quiz.'); return; }
     meta = m;
     questions = toArr((await get(ref(db, `rooms/${id}/questions`))).val());
     keys = toArr((await get(ref(db, `rooms/${id}/keys`))).val()).map(k => toArr(k).map(toArr));
@@ -527,13 +669,29 @@ function exportCsv() {
 }
 
 /* ---------- start ---------- */
-ready().then(u => {
-  uid = u.uid;
+async function google() {
+  try { await signInWithPopup(auth, new GoogleAuthProvider()); }
+  catch (e) { if (e.code !== 'auth/popup-closed-by-user') alert('Google sign-in did not work: ' + e.message); }
+}
+$('btnGoogle').onclick = google;
+$('btnGuest').onclick = () => signInAnonymously(auth).catch(e => msg('Sign-in failed: ' + e.message));
+let booted = false;
+onAuthStateChanged(auth, u => {
   const id = P.get('room');
-  if (id) resume(id);
-  else if (VIEW === 'teacher') { $('setup').classList.remove('hidden'); $('btnCreate').disabled = false; }
-  else msg('No room. Open the projector view from the teacher page.');
-}).catch(e => msg('Sign-in failed: ' + e.message));
+  $('acct').innerHTML = u && !u.isAnonymous ? `${esc(u.email || u.displayName || '')} · <a href="#" id="out">Sign out</a>` : '';
+  if ($('out')) $('out').onclick = async e => { e.preventDefault(); await signOut(auth); location.href = 'teacher.html'; };
+  if (id) {
+    if (!u) { signInAnonymously(auth).catch(e => msg('Sign-in failed: ' + e.message)); return; }
+    if (!booted) { booted = true; uid = u.uid; resume(id); }
+    return;
+  }
+  if (VIEW !== 'teacher') { msg('No room. Open the projector view from the teacher page.'); return; }
+  if (roomId) return;
+  if (!u) { $('login').classList.remove('hidden'); $('setup').classList.add('hidden'); return; }
+  uid = u.uid;
+  $('login').classList.add('hidden'); $('setup').classList.remove('hidden'); $('btnCreate').disabled = false;
+  syncKind(); formState(); startBank();
+});
 </script>
 </body>
 </html>
