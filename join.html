@@ -79,8 +79,9 @@ const isOk = (typed, alts) => { const t = norm(typed); return t !== '' && alts.s
 const N = () => questions.length;
 const studentMode = () => meta.mode === 'student';
 const cur = () => (state.current === '' || state.current == null) ? -1 : +state.current;
-const totalBlanks = () => keys.reduce((s, k) => s + k.length, 0);
-const scoreOf = q => recs[q] ? recs[q].c.filter(Boolean).length : 0;
+const isSkip = q => String(state.skip || '').split(',').includes(String(q));
+const totalBlanks = () => keys.reduce((s, k, q) => s + (isSkip(q) ? 0 : k.length), 0);
+const scoreOf = q => isSkip(q) ? 0 : recs[q] ? recs[q].c.filter(Boolean).length : 0;
 const myScore = () => { let s = 0; for (let q = 0; q < N(); q++) s += scoreOf(q); return s; };
 const firstOpen = () => { let i = 0; while (i < N() && recs[i]?.done) i++; return i; };
 
@@ -208,6 +209,7 @@ function summary(ended) {
   const tb = totalBlanks(), sc = myScore(), acc = tb ? Math.round(sc / tb * 100) : 0;
   const cnt = { correct: 0, partial: 0, incorrect: 0, none: 0 };
   for (let q = 0; q < N(); q++) {
+    if (isSkip(q)) continue;
     const r = recs[q], n = keys[q].length;
     if (!r) cnt.none++; else { const s = scoreOf(q); cnt[s === n ? 'correct' : s > 0 ? 'partial' : 'incorrect']++; }
   }
@@ -219,7 +221,7 @@ function summary(ended) {
     <h3 style="margin:18px 0 4px">Review</h3>`;
   for (let q = 0; q < N(); q++) {
     const r = recs[q], ks = keys[q];
-    h += `<div class="rv"><span class="muted">Q${q + 1}</span><div class="q">` + renderTpl(questions[q].tpl, i =>
+    h += `<div class="rv"><span class="muted">Q${q + 1}</span>${isSkip(q) ? ' <span class="pill wait">Skipped · not counted</span>' : ''}<div class="q">` + renderTpl(questions[q].tpl, i =>
       r && r.c[i] ? `<span class="chip ok">${esc(r.a[i])} ✓</span>`
         : `<span class="chip bad strike">${esc(r?.a[i] || '—')}</span><span class="fix">→ ${esc(ks[i][0])}</span>`) + '</div></div>';
   }

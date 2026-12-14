@@ -59,6 +59,9 @@ th{color:var(--mut);font-weight:500}
 .tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:12px 0}
 .tile{border-radius:12px;color:#fff;font-weight:700;font-size:20px;padding:16px;text-align:center;line-height:1.3}
 .tile small{display:block;font-size:13px;font-weight:500;margin-top:4px}
+.qrov{position:fixed;inset:0;background:rgba(38,33,92,.82);display:flex;align-items:center;justify-content:center;z-index:20}
+.qrbox{background:#fff;border-radius:20px;padding:24px 30px;text-align:center;max-width:94vw}
+.qrbox img{width:min(62vh,80vw);height:auto;image-rendering:pixelated}
 .chips span{display:inline-block;background:#EFEAF8;color:var(--p);border-radius:16px;padding:5px 12px;margin:4px;font-weight:500}
 @media(max-width:800px){.pj{grid-template-columns:1fr}.stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
 </style>
@@ -110,7 +113,7 @@ let meta = {}, questions = [], keys = [];
 let state = { current: '', phase: 'lobby' };
 let display = { names: false, answers: false, key: false };
 let players = {}, answers = {};
-const ui = { filter: 'all', sort: 'join' };
+const ui = { filter: 'all', sort: 'join', qr: false };
 let lastFx = '';
 
 function ready() {
@@ -153,7 +156,9 @@ const isOk = (typed, alts) => { const t = norm(typed); return t !== '' && alts.s
 
 /* ---------- data helpers ---------- */
 const N = () => questions.length;
-const totalBlanks = () => keys.reduce((s, k) => s + k.length, 0);
+const skipList = () => String(state.skip || '').split(',').filter(x => x !== '').map(Number);
+const isSkip = q => skipList().includes(q);
+const totalBlanks = () => keys.reduce((s, k, q) => s + (isSkip(q) ? 0 : k.length), 0);
 const cur = () => (state.current === '' || state.current == null) ? -1 : +state.current;
 const studentMode = () => meta.mode === 'student';
 const FINAL = ['correct', 'partial', 'incorrect'];
@@ -170,6 +175,7 @@ function rec(q, p) {
   return { a, c, done: !!r.done, tries: r.tries || 0, score: c.filter(Boolean).length };
 }
 function status(q, p) {
+  if (isSkip(q)) return 'skipped';
   const r = rec(q, p);
   if (!r) return 'none';
   const fin = r.done || state.phase === 'ended' || (!studentMode() && (q < cur() || (q === cur() && state.phase === 'closed')));
@@ -177,7 +183,7 @@ function status(q, p) {
   const n = keys[q].length;
   return r.score === n ? 'correct' : r.score > 0 ? 'partial' : 'incorrect';
 }
-function scoreOf(p) { let s = 0; for (let q = 0; q < N(); q++) { const r = rec(q, p); if (r) s += r.score; } return s; }
+function scoreOf(p) { let s = 0; for (let q = 0; q < N(); q++) { if (isSkip(q)) continue; const r = rec(q, p); if (r) s += r.score; } return s; }
 function progressOf(p) { let d = 0; for (let q = 0; q < N(); q++) if (FINAL.includes(status(q, p))) d++; return d; }
 function accOf(p) {
   let s = 0, t = 0;
@@ -195,7 +201,7 @@ function qStats(q) {
 }
 function classAcc() {
   let s = 0, t = 0;
-  for (let q = 0; q < N(); q++) { const o = qStats(q); s += o.pts; t += o.max; }
+  for (let q = 0; q < N(); q++) { if (isSkip(q)) continue; const o = qStats(q); s += o.pts; t += o.max; }
   return t ? Math.round(s / t * 100) : null;
 }
 const joinUrl = () => new URL('join.html?room=' + roomId, location.href).href;
@@ -257,18 +263,28 @@ function enterRoom(id) {
 }
 
 /* ---------- actions ---------- */
-const setState = (current, phase) => set(ref(db, `rooms/${roomId}/state`), { current: String(current), phase });
+const setState = (current, phase, skip = state.skip || '') => set(ref(db, `rooms/${roomId}/state`), skip ? { current: String(current), phase, skip } : { current: String(current), phase });
+const keyOff = () => display.key ? set(ref(db, `rooms/${roomId}/display/key`), false) : null;
 async function act(a, arg) {
   try {
-    if (a === 'start') await setState(studentMode() ? '' : 0, 'open');
+    if (a === 'start') { await keyOff(); await setState(studentMode() ? '' : 0, 'open'); }
     else if (a === 'show') await setState(cur(), 'closed');
     else if (a === 'next') {
       if (state.phase === 'open') {
         const busy = Object.keys(players).filter(p => !FINAL.includes(status(cur(), p))).length;
         if (busy && !confirm(`${busy} student(s) are still answering. Move to the next question?`)) return;
       }
+      await keyOff();
       await setState(cur() + 1, 'open');
     }
+    else if (a === 'skip') {
+      const q = cur(), last = q === N() - 1;
+      if (!confirm(`Skip Question ${q + 1}? It won't count in scores or reports.` + (last ? ' This is the last question, so the quiz will end.' : ''))) return;
+      const sk = [...new Set([...skipList(), q])].sort((x, y) => x - y).join(',');
+      await keyOff();
+      await setState(last ? q : q + 1, last ? 'ended' : 'open', sk);
+    }
+    else if (a === 'qr') { ui.qr = !ui.qr; render(); }
     else if (a === 'finish') await setState(cur(), 'ended');
     else if (a === 'end') { if (confirm('End the quiz now?')) await setState(cur() < 0 ? '' : cur(), 'ended'); }
     else if (a === 'tog') await set(ref(db, `rooms/${roomId}/display/${arg}`), !display[arg]);
@@ -291,6 +307,7 @@ function flowButtons() {
   else if (ph !== 'ended') {
     if (!studentMode()) {
       if (ph === 'open') b.push(`<button data-act="show">Show responses</button>`);
+      b.push(`<button class="sec" data-act="skip">Skip question</button>`);
       if (!last) b.push(`<button class="sec" data-act="next">Next question →</button>`);
       else if (ph === 'closed') b.push(`<button data-act="finish">Finish quiz</button>`);
     }
@@ -341,14 +358,14 @@ function chart() {
   const x = i => L + (n === 1 ? (W - L - 20) / 2 : i * (W - L - 20) / (n - 1));
   const y = v => T + (100 - v) / 100 * (H - T - B);
   const pts = [];
-  for (let q = 0; q < n; q++) { const a = qStats(q).acc; if (a != null) pts.push([x(q), y(a), a]); }
+  for (let q = 0; q < n; q++) { if (isSkip(q)) continue; const a = qStats(q).acc; if (a != null) pts.push([x(q), y(a), a]); }
   const avg = classAcc();
   let s = `<svg viewBox="0 0 ${W} ${H}" style="width:100%;max-width:${W}px" aria-label="Accuracy by question">`;
   [0, 50, 100].forEach(v => { s += `<line x1="${L}" x2="${W - 10}" y1="${y(v)}" y2="${y(v)}" stroke="#EEEAF5"/><text x="${L - 6}" y="${y(v) + 4}" text-anchor="end" style="font-size:11px;fill:var(--mut)">${v}%</text>`; });
   if (avg != null) s += `<line x1="${L}" x2="${W - 10}" y1="${y(avg)}" y2="${y(avg)}" stroke="var(--blue)" stroke-dasharray="6 5"/>`;
   if (pts.length > 1) s += `<polyline fill="none" stroke="var(--p)" stroke-width="3" points="${pts.map(p => p[0] + ',' + p[1]).join(' ')}"/>`;
   pts.forEach(p => { s += `<circle cx="${p[0]}" cy="${p[1]}" r="5" fill="${p[2] >= 80 ? 'var(--green)' : p[2] >= 50 ? 'var(--yel)' : 'var(--red)'}"/>`; });
-  for (let q = 0; q < n; q++) if (n <= 20 || q % 2 === 0) s += `<text x="${x(q)}" y="${H - 8}" text-anchor="middle" style="font-size:11px;fill:var(--mut)">Q${q + 1}</text>`;
+  for (let q = 0; q < n; q++) if (!isSkip(q) && (n <= 20 || q % 2 === 0)) s += `<text x="${x(q)}" y="${H - 8}" text-anchor="middle" style="font-size:11px;fill:var(--mut)">Q${q + 1}</text>`;
   return s + '</svg>' + (avg != null ? `<div class="muted" style="font-size:13px"><span style="color:var(--blue)">- - -</span> class average ${avg}%</div>` : '');
 }
 function confetti() {
@@ -368,7 +385,15 @@ function confetti() {
 function render() {
   if (!roomId) return;
   if (VIEW === 'projector') renderProjector(); else renderTeacher();
+  if (VIEW === 'projector' && ui.qr && state.phase !== 'lobby') {
+    const ov = document.createElement('div');
+    ov.className = 'qrov'; ov.dataset.act = 'qr';
+    ov.innerHTML = `<div class="qrbox"><div class="big" style="margin-bottom:6px">Scan to join</div><div id="bigqr"></div><div class="link" style="margin:8px 0;font-size:18px">${esc(joinUrl())}</div><button data-act="qr">Close</button></div>`;
+    appEl.appendChild(ov);
+    if (window.qrcode) { const qr = window.qrcode(0, 'M'); qr.addData(joinUrl()); qr.make(); $('bigqr').innerHTML = qr.createImgTag(10, 4); }
+  }
 }
+const qrBtn = () => `<button class="sec" data-act="qr">Show QR</button>`;
 
 function renderProjector() {
   const ph = state.phase, list = plist();
@@ -404,7 +429,7 @@ function renderProjector() {
         <table>${list.map(([p], i) => { const pr = progressOf(p), a = accOf(p);
           return `<tr><td style="width:30%">${nm(p, i)}</td><td><div class="bar"><div style="width:${N() ? pr / N() * 100 : 0}%"></div></div></td><td style="width:70px">${pr}/${N()}</td><td style="width:70px">${a == null ? '–' : a + '%'}</td></tr>`; }).join('') || '<tr><td class="muted">No students yet.</td></tr>'}</table></div>
       <div class="side" style="text-align:center">${donut(classAcc(), 150)}<div class="muted">Class accuracy so far</div></div></div>
-      <div class="row" style="margin-top:12px"><div>${flowButtons()}</div><div>${toggles().split('</button>')[0]}</button></div></div>`;
+      <div class="row" style="margin-top:12px"><div>${flowButtons()}${qrBtn()}</div><div>${toggles().split('</button>')[0]}</button></div></div>`;
     appEl.innerHTML = h;
     return;
   }
@@ -429,7 +454,7 @@ function renderProjector() {
   }
   h = `<div class="row" style="margin-bottom:10px"><div><b>${esc(meta.title)}</b> <span class="muted">· Question ${q + 1} of ${N()}${ph === 'closed' ? ' · Responses' : ''}</span></div><div class="muted">Join: ${esc(joinUrl())}</div></div>
     <div class="pj"><div><div class="qcard">${qText(q, display.key)}${tiles(q, display.key, ph === 'closed')}</div>${resp}</div><div class="side">${side}</div></div>
-    <div class="row" style="margin-top:12px"><div>${flowButtons()}</div><div>${toggles()}</div></div>`;
+    <div class="row" style="margin-top:12px"><div>${flowButtons()}${qrBtn()}</div><div>${toggles()}</div></div>`;
   appEl.innerHTML = h;
 }
 
@@ -473,11 +498,11 @@ function renderTeacher() {
       if (st === 'incorrect') return '<div class="cell bad">✗</div>';
       if (st === 'answering') return '<div class="cell wait">✎</div>';
       return '<span class="muted">–</span>'; };
-    h += `<div class="card"><div class="row"><h2 style="margin:0">Report</h2><span class="muted">Class accuracy: ${classAcc() ?? '–'}${classAcc() == null ? '' : '%'}</span></div>
+    h += `<div class="card"><div class="row"><h2 style="margin:0">Report</h2><span class="muted">${skipList().length ? `Skipped: ${skipList().map(x => 'Q' + (x + 1)).join(', ')} · ` : ''}Class accuracy: ${classAcc() ?? '–'}${classAcc() == null ? '' : '%'}</span></div>
       ${ph === 'ended' ? `<div style="margin:8px 0">${chart()}</div>` : ''}
-      <div class="scroll"><table class="grid"><tr><th>Student</th>${questions.map((_, i) => `<th>Q${i + 1}</th>`).join('')}<th>Score</th></tr>
-      ${list.map(([p]) => `<tr><td>${esc(players[p].name)}</td>${questions.map((_, i) => `<td>${cell(i, p)}</td>`).join('')}<td><b>${scoreOf(p)}</b>/${totalBlanks()}</td></tr>`).join('')}
-      <tr><td class="muted">Accuracy</td>${questions.map((_, i) => { const a = qStats(i).acc; return `<td class="muted">${a == null ? '–' : a + '%'}</td>`; }).join('')}<td></td></tr></table></div></div>`;
+      <div class="scroll"><table class="grid"><tr><th>Student</th>${questions.map((_, i) => isSkip(i) ? '' : `<th>Q${i + 1}</th>`).join('')}<th>Score</th></tr>
+      ${list.map(([p]) => `<tr><td>${esc(players[p].name)}</td>${questions.map((_, i) => isSkip(i) ? '' : `<td>${cell(i, p)}</td>`).join('')}<td><b>${scoreOf(p)}</b>/${totalBlanks()}</td></tr>`).join('')}
+      <tr><td class="muted">Accuracy</td>${questions.map((_, i) => { if (isSkip(i)) return ''; const a = qStats(i).acc; return `<td class="muted">${a == null ? '–' : a + '%'}</td>`; }).join('')}<td></td></tr></table></div></div>`;
   }
   appEl.innerHTML = h;
 }
@@ -485,11 +510,11 @@ function renderTeacher() {
 /* ---------- CSV ---------- */
 function exportCsv() {
   const head = ['Name', 'Total', 'Out of', 'Accuracy %'];
-  for (let q = 0; q < N(); q++) head.push(`Q${q + 1} (/${keys[q].length})`);
-  for (let q = 0; q < N(); q++) head.push(`Q${q + 1} answers`);
+  for (let q = 0; q < N(); q++) if (!isSkip(q)) head.push(`Q${q + 1} (/${keys[q].length})`);
+  for (let q = 0; q < N(); q++) if (!isSkip(q)) head.push(`Q${q + 1} answers`);
   const rows = plist().map(([p, v]) => {
     const sc = [], ty = [];
-    for (let q = 0; q < N(); q++) { const r = rec(q, p); sc.push(r ? r.score : ''); ty.push(r ? r.a.join(' | ') : ''); }
+    for (let q = 0; q < N(); q++) { if (isSkip(q)) continue; const r = rec(q, p); sc.push(r ? r.score : ''); ty.push(r ? r.a.join(' | ') : ''); }
     return [v.name, scoreOf(p), totalBlanks(), accOf(p) ?? '', ...sc, ...ty];
   });
   const csv = '﻿' + [head, ...rows].map(r => r.map(c => '"' + String(c).replace(/"/g, '""') + '"').join(',')).join('\r\n');
