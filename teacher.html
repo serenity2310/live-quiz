@@ -87,10 +87,11 @@ th{color:var(--mut);font-weight:500}
 </section>
 <section id="setup" class="hidden">
   <div class="card" id="bankCard">
-    <div class="row"><h2 style="margin:0">Question bank</h2>
+    <p id="bankGuest" class="muted hidden" style="margin:0"><b style="color:var(--ink)">Question bank</b><br>Sign in with Google to save and reuse quizzes. <a href="#" id="goLogin">Sign in</a></p>
+    <div id="bankUi"><div class="row"><h2 style="margin:0">Question bank</h2>
       <div><select id="bankCls"><option value="">All classes</option></select>
       <input type="text" id="bankQ" placeholder="Search title, topic or question" style="width:260px"></div></div>
-    <div id="bankList" style="margin-top:8px"></div>
+    <div id="bankList" style="margin-top:8px"></div></div>
   </div>
   <div class="card">
     <div class="row"><h2 style="margin:0" id="formHead">New quiz</h2><button class="tog hidden" id="btnClear">Clear form</button></div>
@@ -280,7 +281,10 @@ $('title').addEventListener('input', () => { titleTouched = $('title').value.tri
 const groupOf = e => e.kind === 'private' ? 'Private · ' + (e.student || '?') : (e.cls || 'Other');
 const numCmp = (a, b) => String(a || '').localeCompare(String(b || ''), undefined, { numeric: true });
 function renderBank() {
-  if (!signedIn()) { $('bankCard').innerHTML = '<h2 style="margin:0 0 4px">Question bank</h2><p class="muted" style="margin:0">Sign in with Google to save and reuse quizzes. <a href="#" id="goLogin">Sign in</a></p>'; $('goLogin').onclick = e => { e.preventDefault(); google(); }; $('saveBtns').classList.add('hidden'); return; }
+  $('bankGuest').classList.toggle('hidden', signedIn());
+  $('bankUi').classList.toggle('hidden', !signedIn());
+  $('saveBtns').classList.toggle('hidden', !signedIn());
+  if (!signedIn()) return;
   const list = Object.entries(bank);
   const groups = [...new Set(list.map(([, e]) => groupOf(e)))].sort(numCmp);
   const sel = $('bankCls'), keep = sel.value;
@@ -674,6 +678,7 @@ async function google() {
   catch (e) { if (e.code !== 'auth/popup-closed-by-user') alert('Google sign-in did not work: ' + e.message); }
 }
 $('btnGoogle').onclick = google;
+$('goLogin').onclick = e => { e.preventDefault(); google(); };
 $('btnGuest').onclick = () => signInAnonymously(auth).catch(e => msg('Sign-in failed: ' + e.message));
 let booted = false;
 onAuthStateChanged(auth, u => {
