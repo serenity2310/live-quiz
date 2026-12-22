@@ -230,8 +230,8 @@ function levelOfCls(c) {
   return '';
 }
 const codeOfCls = c => { const l = levelOfCls(c); return l.startsWith('P') ? 'E' + l : l || String(c || '').toUpperCase(); };
-const folderOf = e => e.kind === 'private' ? 'stu:' + (e.student || '?') : 'lvl:' + (levelOfCls(e.cls) || 'Other');
-const folderName = f => f.slice(4);
+const folderOf = e => e.kind === 'private' ? 'priv' : 'lvl:' + (levelOfCls(e.cls) || 'Other');
+const folderName = f => f === 'priv' ? 'Private students' : f.slice(4);
 
 /* ---------- parsing and marking ---------- */
 function parse(text) {
@@ -386,9 +386,8 @@ function renderLib() {
   const list = Object.entries(bank);
   const cnt = {}; list.forEach(([, e]) => { const f = folderOf(e); cnt[f] = (cnt[f] || 0) + 1; });
   const lv = ['P4', 'P5', 'P6', 'S1', 'S2', 'S3'].filter(l => cnt['lvl:' + l]).concat(Object.keys(cnt).filter(f => f.startsWith('lvl:') && !['P4', 'P5', 'P6', 'S1', 'S2', 'S3'].includes(folderName(f))).map(folderName));
-  const st = Object.keys(cnt).filter(f => f.startsWith('stu:')).map(folderName).sort();
   const fb = (f, label) => `<button class="fd${libFolder === f ? ' on' : ''}" data-f="${esc(f)}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 6h7l2 2h9v11H3z"/></svg>${esc(label)} <small>· ${f ? cnt[f] || 0 : list.length}</small></button>`;
-  $('folders').innerHTML = fb('', 'All activities') + (lv.length ? '<div class="h">LEVELS</div>' + lv.map(l => fb('lvl:' + l, l)).join('') : '') + (st.length ? '<div class="h">PRIVATE STUDENTS</div>' + st.map(s => fb('stu:' + s, s)).join('') : '');
+  $('folders').innerHTML = fb('', 'All activities') + (lv.length ? '<div class="h">LEVELS</div>' + lv.map(l => fb('lvl:' + l, l)).join('') : '') + (cnt.priv ? '<div class="h">OTHER</div>' + fb('priv', 'Private students') : '');
   $('libHead').textContent = libFolder ? folderName(libFolder) : 'All activities';
   const q = $('libQ').value.trim().toLowerCase();
   const rows = list.filter(([, e]) => (!libFolder || folderOf(e) === libFolder) && (!q || [e.title, e.topic, e.src].join(' ').toLowerCase().includes(q)))
@@ -676,7 +675,7 @@ async function act(a, arg) {
     else if (a === 'tog') await set(ref(db, `rooms/${roomId}/display/${arg}`), !display[arg]);
     else if (a === 'filter') { ui.filter = arg; render(); }
     else if (a === 'copy') {
-      try { await navigator.clipboard.writeText(joinUrl()); alert('Link copied'); } catch { prompt('Copy this link:', joinUrl()); }
+      try { await navigator.clipboard.writeText(joinUrl()); document.querySelectorAll('[data-act=copy]').forEach(x => { x.textContent = 'Copied ✓'; setTimeout(() => { x.textContent = 'Copy link'; }, 2000); }); } catch { prompt('Copy this link:', joinUrl()); }
     }
     else if (a === 'projector') openWin('projector');
     else if (a === 'teacherview') openWin('teacher');
@@ -814,7 +813,7 @@ function render() {
   if (VIEW === 'projector' && ui.qr && state.phase !== 'lobby') {
     const ov = document.createElement('div');
     ov.className = 'qrov'; ov.dataset.act = 'qr';
-    ov.innerHTML = `<div class="qrbox"><div class="big" style="margin-bottom:6px">Scan to join</div><div id="bigqr"></div><div class="link" style="margin:8px 0;font-size:18px">${esc(joinUrl())}</div><button data-act="qr">Close</button></div>`;
+    ov.innerHTML = `<div class="qrbox"><div class="big" style="margin-bottom:6px">Scan to join</div><div id="bigqr"></div><div class="link" style="margin:8px 0;font-size:18px">${esc(joinUrl())}</div><button class="sec" data-act="copy">Copy link</button><button data-act="qr">Close</button></div>`;
     appEl.appendChild(ov);
     if (window.qrcode) { const qr = window.qrcode(0, 'M'); qr.addData(joinUrl()); qr.make(); $('bigqr').innerHTML = qr.createImgTag(10, 4); }
   }
@@ -841,7 +840,7 @@ function renderProjector() {
   let h = '';
   if (ph === 'lobby') {
     h = `<div class="card" style="text-align:center">
-      <div class="muted">Join at</div><div class="big link" style="display:inline-block;margin:8px 0">${esc(joinUrl())}</div>
+      <div class="muted">Join at</div><div class="big link" style="display:inline-block;margin:8px 0">${esc(joinUrl())}</div><div><button class="sec" data-act="copy">Copy link</button></div>
       <div id="qr" style="margin:10px 0"></div>
       <h2>${list.length} student(s) joined</h2>
       <div class="chips">${list.map(([p]) => `<span>${esc(players[p].name)}</span>`).join('')}</div>
