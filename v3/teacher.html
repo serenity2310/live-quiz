@@ -377,7 +377,8 @@ document.addEventListener('click', async e => {
   const d = e.target.closest('[data-delrep]'); if (!d) return;
   const id = d.dataset.delrep, s = sessions[id] || {};
   const open = s.kind === 'hw' && (!s.due || Date.now() <= s.due) && !s.ended;
-  if (!confirm(`Delete the report “${s.title || 'Quiz'}”? All students' answers and scores in it will be deleted. This can't be undone.` + (open ? '\n\nThis homework is still open: its link will stop working.' : ''))) return;
+  if (open) { alert('This homework is still open. Open its report and press “Close homework” first (or wait until the deadline has passed), then delete it.'); return; }
+  if (!confirm(`Delete the report “${s.title || 'Quiz'}”? All students' answers and scores in it will be deleted. This can't be undone.`)) return;
   try { await remove(ref(db, `rooms/${id}`)); } catch {}
   try { await remove(ref(db, `sessions/${uid}/${id}`)); } catch (err) { alert('Could not delete: ' + err.message); }
 });
