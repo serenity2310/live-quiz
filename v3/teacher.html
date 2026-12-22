@@ -220,7 +220,7 @@ let meta = {}, questions = [], keys = [];
 let state = { current: '', phase: 'lobby' };
 let display = { names: false, answers: false, key: false };
 let players = {}, answers = {};
-const ui = { filter: 'all', sort: 'join', qr: false, gcol: null, gdir: 1 };
+const ui = { filter: 'all', sort: 'join', qr: false, gcol: null, gdir: 1, pq: -1 };
 let lastFx = '';
 
 /* ---------- levels and classes ---------- */
@@ -686,6 +686,7 @@ async function act(a, arg) {
       await setState(last ? q : q + 1, last ? 'ended' : 'open', sk);
     }
     else if (a === 'qr') { ui.qr = !ui.qr; render(); }
+    else if (a === 'pq') { ui.pq = +arg; render(); }
     else if (a === 'finish') await setState(cur(), 'ended');
     else if (a === 'end') { if (confirm(meta.hw ? 'Close this homework now? Students can no longer answer.' : 'End the quiz now?')) await setState(cur() < 0 ? '' : cur(), 'ended'); }
     else if (a === 'tog') await set(ref(db, `rooms/${roomId}/display/${arg}`), !display[arg]);
@@ -849,6 +850,26 @@ function saveSession() {
 }
 const qrBtn = () => `<button class="sec" data-act="qr">Show QR</button>`;
 
+function liveStats(q) {
+  const o = { correct: 0, partial: 0, incorrect: 0, none: 0, answering: 0, pts: 0, max: 0 };
+  for (const p of Object.keys(players)) {
+    const r = rec(q, p);
+    if (!r) { o.none++; continue; }
+    const mx = qMax(q); o.pts += r.score; o.max += mx;
+    o[r.score === mx ? 'correct' : r.score > 0 ? 'partial' : 'incorrect']++;
+  }
+  o.acc = o.max ? Math.round(o.pts / o.max * 100) : null;
+  return o;
+}
+function respBlock(q, list) {
+  const o = liveStats(q);
+  const cards = list.map(([p]) => { const r = rec(q, p); if (!r) return ''; const mx = qMax(q);
+    const cls = r.score === mx ? 'ok' : r.score > 0 ? 'part' : 'bad';
+    const body = display.answers ? r.a.map(x => esc(x || '—')).join(' / ') : '● ● ●';
+    return `<div class="acard ${cls}">${body}${display.names ? `<small>${esc(players[p].name)}</small>` : ''}</div>`; }).join('');
+  return `<div class="card" style="margin-top:14px"><div style="display:flex;gap:16px;align-items:center;flex-wrap:wrap">${donut(o.acc)}${statBoxes(o)}</div>
+    <div class="acards">${cards || '<span class="muted">No answers yet.</span>'}</div></div>`;
+}
 function renderProjector() {
   const ph = state.phase, list = plist();
   $('pjTitle').textContent = meta.title || '';
@@ -879,16 +900,25 @@ function renderProjector() {
   }
   if (studentMode()) {
     const done = list.filter(([p]) => progressOf(p) === N()).length;
-    h = `<div class="pj"><div class="card" style="margin:0">
+    const pick = `<div class="row" style="margin-bottom:12px"><div><span class="muted" style="font-size:13px">Show a question:</span> <button class="tog${ui.pq < 0 ? ' on' : ''}" data-act="pq" data-arg="-1">Progress</button>${questions.map((_, i) => `<button class="tog${ui.pq === i ? ' on' : ''}" data-act="pq" data-arg="${i}">Q${i + 1}</button>`).join('')}</div></div>`;
+    if (ui.pq >= 0 && ui.pq < N()) {
+      const q = ui.pq;
+      $('pjTitle').textContent = `${meta.title} · Question ${q + 1} of ${N()}`;
+      h = pick + `<div class="pj"><div><div class="qcard">${qText(q, display.key)}${tiles(q, display.key, true)}</div>${respBlock(q, list)}</div>
+        <div class="side" style="text-align:center"><div class="muted" style="font-size:14px">Finished</div><div style="font-size:40px;font-weight:700">${done} / ${list.length}</div></div></div>
+        <div class="row" style="margin-top:12px"><div>${flowButtons()}${qrBtn()}</div><div>${toggles()}</div></div>`;
+    } else {
+      h = pick + `<div class="pj"><div class="card" style="margin:0">
         <div class="row"><h2 style="margin:0">Progress</h2><span class="pill ok">Finished ${done} / ${list.length}</span></div>
         <table>${list.map(([p], i) => { const pr = progressOf(p), a = accOf(p);
           return `<tr><td style="width:30%">${nm(p, i)}</td><td><div class="bar"><div style="width:${N() ? pr / N() * 100 : 0}%"></div></div></td><td style="width:70px">${pr}/${N()}</td><td style="width:70px">${a == null ? '–' : a + '%'}</td></tr>`; }).join('') || '<tr><td class="muted">No students yet.</td></tr>'}</table></div>
       <div class="side" style="text-align:center">${donut(classAcc(), 150)}<div class="muted">Class accuracy so far</div></div></div>
       <div class="row" style="margin-top:12px"><div>${flowButtons()}${qrBtn()}</div><div>${toggles().split('</button>')[0]}</button></div></div>`;
+    }
     appEl.innerHTML = h;
     return;
   }
-  const q = cur(), o = qStats(q);
+  const q = cur(), o = liveStats(q);
   const answered = o.correct + o.partial + o.incorrect;
   $('pjTitle').textContent = `${meta.title} · Question ${q + 1} of ${N()}`;
   const side = `<div style="text-align:center"><div class="muted" style="font-size:14px">Answered</div><div style="font-size:40px;font-weight:700;margin:2px 0">${answered} / ${list.length}</div></div>
@@ -898,16 +928,8 @@ function renderProjector() {
           return `<div class="who"><span>${esc(players[p].name)}</span>${ic}</div>`; }).join('')
       : '<div>' + list.map(([p]) => { const st = status(q, p); const col = FINAL.includes(st) ? 'var(--p)' : st === 'answering' ? 'var(--yel)' : '#E6DCCF';
           return `<span class="dot" style="background:${col}"></span>`; }).join('') + '</div>');
-  let resp = '';
-  if (ph === 'closed') {
-    const cards = list.map(([p], i) => { const r = rec(q, p); if (!r) return ''; const st = status(q, p);
-      const cls = st === 'correct' ? 'ok' : st === 'partial' ? 'part' : 'bad';
-      const body = display.answers ? r.a.map(x => esc(x || '—')).join(' / ') : '● ● ●';
-      return `<div class="acard ${cls}">${body}${display.names ? `<small>${esc(players[p].name)}</small>` : ''}</div>`; }).join('');
-    resp = `<div class="card" style="margin-top:14px"><div style="display:flex;gap:16px;align-items:center;flex-wrap:wrap">${donut(o.acc)}${statBoxes(o)}</div>
-      <div class="acards">${cards || '<span class="muted">No answers.</span>'}</div></div>`;
-    if (lastFx !== 'closed' + q) { lastFx = 'closed' + q; confetti(); }
-  }
+  const resp = respBlock(q, list);
+  if (ph === 'closed' && lastFx !== 'closed' + q) { lastFx = 'closed' + q; confetti(); }
   h = `<div class="pj"><div><div class="qcard">${qText(q, display.key)}${tiles(q, display.key, ph === 'closed')}</div>${resp}</div><div><div class="side">${side}</div></div></div>
     <div class="row" style="margin-top:12px"><div>${flowButtons()}${qrBtn()}</div><div>${toggles()}</div></div>`;
   appEl.innerHTML = h;
