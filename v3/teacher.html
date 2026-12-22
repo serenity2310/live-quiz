@@ -626,7 +626,8 @@ const TRACKS = {
 let stage = '';
 function setupMusic() {
   const sel = k => `<label>${k === 'lobby' ? 'Lobby' : 'Questions'} <select id="m_${k}">${TRACKS[k].map(([f, n]) => `<option value="${f}"${store.get('t_' + k, TRACKS[k][0][0]) === f ? ' selected' : ''}>${n}</option>`).join('')}</select></label>`;
-  $('mus').innerHTML = `${sel('lobby')}${sel('quiz')}<label>Vol <input type="range" id="m_vol" min="0" max="1" step="0.05" value="${store.get('vol', '0.6')}" aria-label="Music volume"></label><button id="m_mute"></button><button id="m_play" class="hidden">▶ Start music</button>`;
+  $('mus').innerHTML = `<button data-tv>Teacher view ↗</button>${sel('lobby')}${sel('quiz')}<label>Vol <input type="range" id="m_vol" min="0" max="1" step="0.05" value="${store.get('vol', '0.6')}" aria-label="Music volume"></label><button id="m_mute"></button><button id="m_play" class="hidden">▶ Start music</button>`;
+  $('mus').querySelector('[data-tv]').onclick = () => openWin('teacher');
   const bg = $('bgm'); bg.volume = +store.get('vol', '0.6');
   const muteLabel = () => { $('m_mute').textContent = store.get('mute', '0') === '1' ? '🔇 Unmute' : '🔊 Mute'; bg.muted = store.get('mute', '0') === '1'; };
   muteLabel();
@@ -677,7 +678,8 @@ async function act(a, arg) {
     else if (a === 'copy') {
       try { await navigator.clipboard.writeText(joinUrl()); alert('Link copied'); } catch { prompt('Copy this link:', joinUrl()); }
     }
-    else if (a === 'projector') window.open(location.pathname + '?room=' + roomId + '&view=projector', 'lq_projector');
+    else if (a === 'projector') openWin('projector');
+    else if (a === 'teacherview') openWin('teacher');
     else if (a === 'csv') exportCsv();
     else if (a === 'kick') {
       const nm = players[arg]?.name || 'this student';
@@ -687,8 +689,8 @@ async function act(a, arg) {
       await update(ref(db, `rooms/${roomId}`), u);
     }
     else if (a === 'gsort') { const c = arg === 'score' ? 'score' : +arg; if (ui.gcol === c) ui.gdir = -ui.gdir; else { ui.gcol = c; ui.gdir = 1; } render(); }
-    else if (a === 'home') location.href = 'teacher.html#home';
-    else if (a === 'report') location.href = 'teacher.html?room=' + roomId;
+    else if (a === 'home') openWin('home');
+    else if (a === 'report') openWin('teacher');
     else if (a === 'restart') {
       if (!confirm('Start a new room with the same questions? Students join again with the new link or QR.')) return;
       const r = { qs: questions, ks: keys };
@@ -696,6 +698,16 @@ async function act(a, arg) {
       if (nid) await set(ref(db, `rooms/${roomId}/next`), nid);
     }
   } catch (e) { msg('Something went wrong: ' + e.message); }
+}
+function openWin(kind) {
+  const base = location.pathname;
+  if (kind === 'projector') {
+    const w = window.open(base + '?room=' + roomId + '&view=projector', 'lq_projector', 'popup,width=1280,height=800');
+    if (w) w.focus();
+    return;
+  }
+  const w = window.open(kind === 'home' ? base + '#home' : base + '?room=' + roomId, 'lq_teacher');
+  if (w) w.focus();
 }
 async function createRoomSilently(r) {
   const ch = 'abcdefghjkmnpqrstuvwxyz23456789';
@@ -973,7 +985,7 @@ async function google() {
 }
 $('btnGoogle').onclick = google;
 $('btnGuest').onclick = () => signInAnonymously(auth).catch(e => msg('Sign-in failed: ' + e.message));
-if (VIEW === 'projector') document.body.classList.add('proj'); else $('pjBody').style.padding = '0';
+if (VIEW === 'projector') { document.body.classList.add('proj'); window.name = 'lq_projector'; } else { $('pjBody').style.padding = '0'; window.name = 'lq_teacher'; }
 let booted = false;
 onAuthStateChanged(auth, u => {
   const id = P.get('room');
