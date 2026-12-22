@@ -231,7 +231,7 @@ function levelOfCls(c) {
 }
 const codeOfCls = c => { const l = levelOfCls(c); return l.startsWith('P') ? 'E' + l : l || String(c || '').toUpperCase(); };
 const folderOf = e => e.kind === 'private' ? 'priv' : 'lvl:' + (levelOfCls(e.cls) || 'Other');
-const folderName = f => f === 'priv' ? 'Private students' : f.slice(4);
+const folderName = f => f === 'priv' ? 'Other students' : f.slice(4);
 
 /* ---------- parsing and marking ---------- */
 function parse(text) {
@@ -387,7 +387,7 @@ function renderLib() {
   const cnt = {}; list.forEach(([, e]) => { const f = folderOf(e); cnt[f] = (cnt[f] || 0) + 1; });
   const lv = ['P4', 'P5', 'P6', 'S1', 'S2', 'S3'].filter(l => cnt['lvl:' + l]).concat(Object.keys(cnt).filter(f => f.startsWith('lvl:') && !['P4', 'P5', 'P6', 'S1', 'S2', 'S3'].includes(folderName(f))).map(folderName));
   const fb = (f, label) => `<button class="fd${libFolder === f ? ' on' : ''}" data-f="${esc(f)}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 6h7l2 2h9v11H3z"/></svg>${esc(label)} <small>· ${f ? cnt[f] || 0 : list.length}</small></button>`;
-  $('folders').innerHTML = fb('', 'All activities') + (lv.length ? '<div class="h">LEVELS</div>' + lv.map(l => fb('lvl:' + l, l)).join('') : '') + (cnt.priv ? '<div class="h">OTHER</div>' + fb('priv', 'Private students') : '');
+  $('folders').innerHTML = fb('', 'All activities') + (lv.length ? '<div class="h">LEVELS</div>' + lv.map(l => fb('lvl:' + l, l)).join('') : '') + (cnt.priv ? '<div class="h">OTHER</div>' + fb('priv', 'Other students') : '');
   $('libHead').textContent = libFolder ? folderName(libFolder) : 'All activities';
   const q = $('libQ').value.trim().toLowerCase();
   const rows = list.filter(([, e]) => (!libFolder || folderOf(e) === libFolder) && (!q || [e.title, e.topic, e.src].join(' ').toLowerCase().includes(q)))
