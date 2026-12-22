@@ -362,7 +362,7 @@ function sessRow(id, s) {
   const acc = s.acc == null ? '–' : `<div style="display:flex;align-items:center;gap:8px"><div class="bar" style="width:90px"><div style="width:${s.acc}%"></div></div>${s.acc}%</div>`;
   const when = hw ? (s.due ? 'Due ' + dateStr(s.due) : 'No deadline') : dateTime(s.created);
   return `<tr><td><div style="font-weight:600">${esc(s.title)}</div><div style="margin-top:4px">${type}</div></td><td>${esc(s.cls || '–')}</td><td>${s.n ?? 0}</td><td>${acc}</td><td class="muted">${when}</td>
-    <td class="acts"><a href="teacher.html?room=${id}"><button class="sec sm">View report</button></a>${hw ? `<button class="plain sm" data-copy="${id}">Copy link</button>` : ''}</td></tr>`;
+    <td class="acts"><a href="teacher.html?room=${id}"><button class="sec sm">View report</button></a>${hw ? `<button class="plain sm" data-copy="${id}">Copy link</button>` : ''}<button class="warn sm" data-delrep="${id}" aria-label="Delete report" title="Delete report">✕</button></td></tr>`;
 }
 function renderReports() {
   const sel = $('repCls'), keep = sel.value;
@@ -373,6 +373,14 @@ function renderReports() {
   $('repRows').innerHTML = rows.map(([id, s]) => sessRow(id, s)).join('') || `<tr><td colspan="6" class="muted">No reports yet. Every live game and homework appears here automatically.</td></tr>`;
 }
 $('repCls').onchange = renderReports; $('repType').onchange = renderReports;
+document.addEventListener('click', async e => {
+  const d = e.target.closest('[data-delrep]'); if (!d) return;
+  const id = d.dataset.delrep, s = sessions[id] || {};
+  const open = s.kind === 'hw' && (!s.due || Date.now() <= s.due) && !s.ended;
+  if (!confirm(`Delete the report “${s.title || 'Quiz'}”? All students' answers and scores in it will be deleted. This can't be undone.` + (open ? '\n\nThis homework is still open: its link will stop working.' : ''))) return;
+  try { await remove(ref(db, `rooms/${id}`)); } catch {}
+  try { await remove(ref(db, `sessions/${uid}/${id}`)); } catch (err) { alert('Could not delete: ' + err.message); }
+});
 document.addEventListener('click', async e => {
   const c = e.target.closest('[data-copy]'); if (!c) return;
   try { await navigator.clipboard.writeText(joinUrl(c.dataset.copy)); c.textContent = 'Copied ✓'; } catch { prompt('Copy this link:', joinUrl(c.dataset.copy)); }
