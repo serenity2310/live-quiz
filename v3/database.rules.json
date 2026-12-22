@@ -1,0 +1,34 @@
+{
+  "rules": {
+    "rooms": {
+      "$room": {
+        ".read": "auth != null",
+        ".write": "auth != null && ((data.exists() && data.child('meta/owner').val() === auth.uid) || (!data.exists() && newData.child('meta/owner').val() === auth.uid))",
+        "players": {
+          "$p": {
+            ".write": "auth != null && auth.uid === $p"
+          }
+        },
+        "answers": {
+          "$q": {
+            "$p": {
+              ".write": "auth != null && auth.uid === $p && (!data.exists() || data.child('done').val() !== true) && root.child('rooms/' + $room + '/state/phase').val() === 'open' && (root.child('rooms/' + $room + '/meta/mode').val() === 'student' || root.child('rooms/' + $room + '/state/current').val() === $q) && (!root.child('rooms/' + $room + '/meta/due').exists() || now <= root.child('rooms/' + $room + '/meta/due').val())"
+            }
+          }
+        }
+      }
+    },
+    "banks": {
+      "$uid": {
+        ".read": "auth != null && auth.uid === $uid && auth.token.firebase.sign_in_provider !== 'anonymous'",
+        ".write": "auth != null && auth.uid === $uid && auth.token.firebase.sign_in_provider !== 'anonymous'"
+      }
+    },
+    "sessions": {
+      "$uid": {
+        ".read": "auth != null && auth.uid === $uid && auth.token.firebase.sign_in_provider !== 'anonymous'",
+        ".write": "auth != null && auth.uid === $uid && auth.token.firebase.sign_in_provider !== 'anonymous'"
+      }
+    }
+  }
+}

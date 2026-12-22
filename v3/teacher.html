@@ -1,0 +1,995 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Live Quiz · Teacher</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Lexend:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--p:#E8784A;--pd:#A9561F;--soft:#FDF2E9;--bg:#F7F2EA;--line:#E8DCCB;--line2:#F1E8DC;--ink:#3B2F25;--mut:#75685A;--blue:#0070DB;--green:#26890C;--gl:#E3F4DC;--gd:#1B5E09;--yel:#D89E00;--yl:#FDF1D6;--yd:#6B4A00;--red:#DD5566;--rl:#FBE3E8;--rd:#8A2333}
+*{box-sizing:border-box}
+body{margin:0;font-family:Lexend,Arial,"Microsoft JhengHei",sans-serif;background:var(--bg);color:var(--ink);font-size:15px}
+a{color:var(--pd)}
+.shell{display:flex;min-height:100vh}
+#side{width:230px;flex:0 0 230px;background:#fff;border-right:1px solid var(--line);padding:18px 12px;display:flex;flex-direction:column;gap:4px;position:sticky;top:0;height:100vh}
+.logo{display:flex;align-items:center;gap:10px;padding:4px 8px 16px;font-weight:700;font-size:19px}
+.logo span{width:36px;height:36px;border-radius:10px;background:var(--p);color:#fff;display:flex;align-items:center;justify-content:center;font-size:16px}
+.nav{display:flex;align-items:center;gap:12px;padding:11px 12px;border-radius:10px;color:var(--ink);text-decoration:none;font-size:15px;cursor:pointer;background:none;border:0;width:100%;text-align:left;margin:0;font-weight:500}
+.nav:hover{background:var(--line2)}
+.nav.on{background:var(--soft);color:var(--pd);font-weight:600}
+.nav svg{flex:0 0 20px}
+.create{justify-content:center;background:var(--p);color:#fff;font-weight:600;margin-bottom:10px}
+.create:hover{background:#D96A3D}
+#setMenu{background:#fff;border:1px solid var(--line);border-radius:10px;padding:8px;margin-bottom:6px}
+#main{flex:1;min-width:0;padding:24px 28px}
+.pg h1{font-size:26px;margin:0 0 16px}
+.card{background:#fff;border:1px solid var(--line);border-radius:14px;padding:16px 18px;margin-bottom:14px}
+h2{font-size:17px;margin:0 0 10px}
+button{font:inherit;font-size:14px;font-weight:600;padding:9px 16px;border:0;border-radius:10px;background:var(--p);color:#fff;cursor:pointer;margin:4px 6px 4px 0}
+button.sec{background:#fff;color:var(--pd);border:1.5px solid var(--pd)}
+button.plain{background:#fff;color:var(--ink);border:1.5px solid var(--line)}
+button.warn{background:#fff;color:var(--rd);border:1.5px solid var(--red)}
+button.tog{background:#fff;color:var(--mut);border:1.5px solid var(--line);font-weight:500}
+button.tog.on{background:var(--pd);color:#fff;border-color:var(--pd)}
+button.sm{font-size:13px;padding:6px 11px;margin:2px}
+button:disabled{opacity:.45;cursor:default}
+input[type=text],input[type=date],textarea,select{font:inherit;font-size:15px;padding:8px 10px;border:1.5px solid var(--line);border-radius:10px;width:100%;background:#fff;color:var(--ink)}
+select{width:auto}
+input::placeholder,textarea::placeholder{color:#CFC4B6;opacity:1}
+textarea{min-height:220px;font-family:Consolas,monospace;font-size:14px;line-height:1.5}
+label{cursor:pointer}
+.muted{color:var(--mut)}.err{color:var(--rd)}
+.q{font-size:20px;line-height:2.1;white-space:pre-wrap}
+.blank{display:inline-block;min-width:80px;border-bottom:3px solid var(--pd);margin:0 4px;padding:0 6px;color:var(--pd);font-weight:700;line-height:1.3}
+.pill{display:inline-block;padding:3px 10px;border-radius:14px;font-size:13px;margin:0 4px 4px 0;font-weight:500}
+.ok{background:var(--gl);color:var(--gd)}.part{background:var(--yl);color:var(--yd)}.bad{background:var(--rl);color:var(--rd)}.wait{background:#EFE7DC;color:var(--mut)}
+.tag{display:inline-block;background:var(--soft);color:var(--pd);border-radius:12px;padding:2px 10px;font-size:12px;font-weight:600}
+.tag.hw{background:var(--yl);color:var(--yd)}.tag.live{background:#E2EBF5;color:#2A4E72}
+table{border-collapse:collapse;width:100%}
+th,td{padding:8px;border-bottom:1px solid var(--line2);text-align:left;vertical-align:middle;font-size:14px}
+th{color:var(--mut);font-weight:500}
+.scroll{overflow-x:auto}
+.grid td,.grid th{text-align:center;padding:5px 3px;min-width:44px}
+.grid td:first-child,.grid th:first-child{text-align:left;min-width:130px}
+.grid th.s{cursor:pointer;user-select:none}.grid th.s:hover{color:var(--pd)}
+.cell{border-radius:6px;padding:4px 0;font-weight:700;font-size:13px}
+.row{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px}
+.link{font-family:Consolas,monospace;background:var(--soft);padding:8px 10px;border-radius:8px;word-break:break-all}
+.hidden{display:none!important}
+.bar{height:8px;background:var(--line2);border-radius:4px;overflow:hidden;min-width:80px}
+.bar>div{height:8px;background:var(--green)}
+.pj{display:grid;grid-template-columns:minmax(0,1fr) 270px;gap:16px}
+.qcard{background:#fff;border:1px solid var(--line);border-radius:16px;padding:26px 30px;font-size:27px;line-height:2.1;white-space:pre-wrap}
+.side{background:#fff;border:1px solid var(--line);border-radius:16px;padding:16px}
+.who{display:flex;justify-content:space-between;padding:5px 0;border-bottom:1px solid var(--line2);font-size:15px}
+.dot{display:inline-block;width:16px;height:16px;border-radius:50%;margin:3px}
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;flex:1}
+.stat{border-radius:12px;padding:12px;text-align:center;font-size:14px;font-weight:600}
+.stat b{display:block;font-size:30px}
+.acards{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:8px;margin-top:12px}
+.acard{border-radius:12px;padding:10px 12px;font-size:17px;min-height:58px;font-weight:500}
+.acard small{display:block;font-size:12px;opacity:.85;margin-top:6px}
+.confetti{position:fixed;top:-12px;width:10px;height:14px;border-radius:2px;animation:fall 2.6s ease-in forwards;z-index:9;pointer-events:none}
+@keyframes fall{to{transform:translateY(105vh) rotate(600deg);opacity:.6}}
+@media (prefers-reduced-motion:reduce){.confetti{display:none}}
+.big{font-size:30px;font-weight:700}
+.tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:1fr;gap:10px;margin:12px 0}
+.tile{border-radius:12px;color:#fff;font-weight:700;padding:16px;text-align:center;line-height:1.3;display:flex;flex-direction:column;justify-content:center}
+.tile small{display:block;font-size:13px;font-weight:500;margin-top:4px}
+.qrov{position:fixed;inset:0;background:rgba(59,47,37,.82);display:flex;align-items:center;justify-content:center;z-index:20}
+.qrbox{background:#fff;border-radius:20px;padding:24px 30px;text-align:center;max-width:94vw}
+.qrbox img{width:min(62vh,80vw);height:auto;image-rendering:pixelated}
+.f4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:6px 0 12px}
+.f4 label{font-size:13px;color:var(--mut)}
+.opt{font-weight:400;color:#A3968A}
+.login{max-width:460px;margin:40px auto;text-align:center}
+.chips span{display:inline-flex;align-items:center;gap:6px;background:var(--soft);color:var(--pd);border-radius:16px;padding:5px 12px;margin:4px;font-weight:500}
+.x{background:none;border:0;color:var(--rd);font-size:16px;padding:0 2px;margin:0;line-height:1;cursor:pointer}
+.libwrap{display:flex;gap:18px;align-items:flex-start;flex-wrap:wrap}
+.folders{flex:0 0 210px;background:#fff;border:1px solid var(--line);border-radius:14px;padding:10px;display:flex;flex-direction:column;gap:2px}
+.folders .h{padding:10px 10px 4px;font-size:12px;font-weight:600;letter-spacing:.06em;color:var(--mut)}
+.fd{display:flex;align-items:center;gap:8px;padding:7px 10px;border-radius:8px;background:none;border:0;margin:0;color:var(--ink);font-weight:500;text-align:left;width:100%}
+.fd:hover{background:var(--line2)}.fd.on{background:var(--soft);color:var(--pd);font-weight:600}
+.fd small{color:var(--mut);font-weight:400}
+.libmain{flex:1;min-width:320px}
+.acts{white-space:nowrap;text-align:right}
+#modal{position:fixed;inset:0;background:rgba(59,47,37,.55);display:flex;align-items:center;justify-content:center;z-index:30;padding:16px}
+#modal .box{background:#fff;border-radius:16px;padding:22px;max-width:520px;width:100%;max-height:92vh;overflow:auto}
+/* projector */
+body.proj #side{display:none}
+body.proj #main{padding:0}
+#pjHead{background:var(--p);color:#fff;padding:12px 24px;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px}
+#pjHead b{font-size:20px}
+#pjBody{padding:20px 24px}
+.mus{display:flex;flex-wrap:wrap;align-items:center;gap:8px;font-size:13px}
+.mus select{font-size:13px;padding:5px 6px;border-color:rgba(255,255,255,.6)}
+.mus input[type=range]{width:90px;accent-color:#fff}
+.mus button{margin:0;padding:6px 10px;font-size:13px;background:#fff;color:var(--pd)}
+@media(max-width:900px){.shell{flex-direction:column}#side{width:auto;height:auto;position:static;flex-direction:row;flex-wrap:wrap;flex:0 0 auto}.logo{padding:4px 8px}#side .nav{width:auto}.f4{grid-template-columns:repeat(2,minmax(0,1fr))}.pj{grid-template-columns:1fr}.stats{grid-template-columns:repeat(2,minmax(0,1fr))}#main{padding:16px}}
+</style>
+</head>
+<body>
+<div class="shell">
+<nav id="side" aria-label="Main">
+  <div class="logo"><span>LQ</span>Live Quiz</div>
+  <a class="nav create" href="#create">+ Create</a>
+  <a class="nav" href="#home" data-pg="home"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 11l9-8 9 8v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/></svg>Home</a>
+  <a class="nav" href="#library" data-pg="library"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 5h16M4 12h16M4 19h16"/></svg>Library</a>
+  <a class="nav" href="#reports" data-pg="reports"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M5 20V11M12 20V5M19 20v-6"/></svg>Reports</a>
+  <div style="flex:1"></div>
+  <div id="setMenu" class="hidden"></div>
+  <button class="nav" id="btnSet" style="color:var(--mut)"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="3"/><circle cx="12" cy="12" r="8"/></svg>Settings</button>
+</nav>
+<main id="main">
+<div id="pjHead" class="hidden"><b id="pjTitle"></b><div class="mus" id="mus"></div></div>
+<section id="login" class="hidden">
+  <div class="card login">
+    <h2>Live Quiz · Teacher</h2>
+    <p class="muted">Sign in with Google to use your Library and Reports on any computer.</p>
+    <button id="btnGoogle">Sign in with Google</button><br>
+    <button id="btnGuest" class="tog">Continue without signing in (no Library)</button>
+  </div>
+</section>
+
+<section id="pgHome" class="pg hidden">
+  <h1>Home</h1>
+  <div class="card"><div class="row"><h2 style="margin:0">Recently used</h2><a href="#library">View library →</a></div><div id="homeRecent"></div></div>
+  <div class="card"><div class="row"><h2 style="margin:0">Recent reports</h2><a href="#reports">All reports →</a></div><div id="homeRep"></div></div>
+</section>
+
+<section id="pgLibrary" class="pg hidden">
+  <div class="row" style="margin-bottom:14px"><h1 style="margin:0">Library</h1><input type="text" id="libQ" placeholder="Search title, topic or question" style="max-width:340px"></div>
+  <div class="libwrap"><div class="folders" id="folders"></div>
+  <div class="libmain card"><div class="row"><h2 style="margin:0" id="libHead">All activities</h2><select id="libSort"><option value="recent">Sort: Most recent</option><option value="title">Sort: Title</option></select></div>
+  <div class="scroll"><table><thead><tr><th>Title</th><th>Level · played with</th><th>Plays</th><th>Last modified</th><th style="text-align:right">Actions</th></tr></thead><tbody id="libRows"></tbody></table></div></div></div>
+</section>
+
+<section id="pgReports" class="pg hidden">
+  <div class="row" style="margin-bottom:14px"><h1 style="margin:0">Reports</h1>
+    <div><select id="repCls"><option value="">Class: All</option></select> <select id="repType"><option value="">Type: Live + Homework</option><option value="live">Live only</option><option value="hw">Homework only</option></select></div></div>
+  <div class="card scroll"><table><thead><tr><th>Title</th><th>Class</th><th>Students</th><th>Class accuracy</th><th>Date / Deadline</th><th></th></tr></thead><tbody id="repRows"></tbody></table></div>
+</section>
+
+<section id="setup" class="pg hidden">
+  <div class="card">
+    <div class="row"><h2 style="margin:0" id="formHead">New quiz</h2><button class="tog hidden" id="btnClear">Clear form</button></div>
+    <div style="margin:8px 0 4px"><b>For</b>
+      <label style="margin-left:10px"><input type="radio" name="kind" value="class" checked> EPLC class</label>
+      <label style="margin-left:10px"><input type="radio" name="kind" value="private"> Private student</label></div>
+    <div class="f4" id="fClass">
+      <div><label>Class</label><input type="text" id="cls" list="clsList" placeholder="EP6A"></div>
+      <div><label>Book <span class="opt">(optional)</span></label><input type="text" id="book" placeholder="3"></div>
+      <div><label>Page <span class="opt">(optional)</span></label><input type="text" id="page" placeholder="24"></div>
+      <div><label>Topic <span class="opt">(optional)</span></label><input type="text" id="topicC" placeholder="Prepositions"></div>
+    </div>
+    <div class="f4 hidden" id="fPriv">
+      <div><label>Student</label><input type="text" id="stu" list="stuList" placeholder="Viann"></div>
+      <div><label>School level <span class="opt">(optional)</span></label><input type="text" id="lvl" list="lvlList" placeholder="S1"></div>
+      <div style="grid-column:span 2"><label>Topic <span class="opt">(optional)</span></label><input type="text" id="topicP" placeholder="Tenses"></div>
+    </div>
+    <datalist id="clsList"><option>EP4A</option><option>EP5B</option><option>EP5C</option><option>EP6A</option><option>EP6X</option><option>E1A</option><option>E2A</option></datalist>
+    <datalist id="stuList"><option>Viann</option><option>Jeslyn</option></datalist>
+    <datalist id="lvlList"><option>P4</option><option>P5</option><option>P6</option><option>S1</option><option>S2</option><option>S3</option></datalist>
+    <label class="muted">Quiz title (filled in for you from the boxes above; you can type your own)</label>
+    <input type="text" id="title" placeholder="EP6_Book 3_P.24_Prepositions" style="margin:6px 0 14px">
+    <div style="margin-bottom:14px"><b>Mode</b><br>
+      <label><input type="radio" name="mode" value="teacher" checked> Teacher-paced: you control when to move on</label><br>
+      <label><input type="radio" name="mode" value="student"> Student-paced: students go through the questions at their own pace</label>
+    </div>
+    <b>Paste questions</b>
+    <p class="muted" style="margin:4px 0 8px">One question per line · fill-in blank: [answer] or [became|had become] · choices: {yourself|*himself|herself} with * on the correct one · only one { } in a line = MC with big tiles; otherwise { } becomes a dropdown · new line inside a question: // · marks: add ##2 at the end of a line (every blank in it = 2 marks) or inside one blank, e.g. [had gone ##2]</p>
+    <textarea id="src" placeholder="1. She was born [in] 2010.&#10;Incredibly, (10) [at] the age of 31, he [became|had become] the CEO of the company. ##2"></textarea>
+    <p><label><input type="checkbox" id="cs"> Capital letters must match</label></p>
+    <button id="btnPrev" class="sec">Preview</button><span id="saveBtns"><button id="btnSave" class="sec">Save to library</button><button id="btnSaveNew" class="sec hidden">Save as a new copy</button></span><button id="btnCreate" disabled>Create room</button>
+    <span id="saveMsg" class="muted"></span>
+    <div id="prevOut"></div>
+  </div>
+</section>
+<div id="pjBody"><div id="app"></div></div>
+<p id="msg" class="err"></p>
+</main>
+</div>
+<div id="modal" class="hidden" role="dialog" aria-modal="true"><div class="box" id="mbox"></div></div>
+<audio id="bgm" loop preload="none"></audio>
+<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
+<script type="module">
+import { firebaseConfig } from './config.js';
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import { getAuth, signInAnonymously, onAuthStateChanged, GoogleAuthProvider, signInWithPopup, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import { getDatabase, ref, set, update, get, onValue, remove, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
+
+const fb = initializeApp(firebaseConfig);
+const auth = getAuth(fb);
+const db = getDatabase(fb);
+
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const toArr = v => Array.isArray(v) ? v : (v && typeof v === 'object' ? Object.keys(v).sort((a,b)=>a-b).map(k => v[k]) : []);
+const msg = t => { $('msg').textContent = t || ''; };
+const P = new URLSearchParams(location.search);
+const VIEW = P.get('view') === 'projector' ? 'projector' : 'teacher';
+const appEl = $('app');
+const store = { get(k, d) { try { const v = localStorage.getItem('lq_' + k); return v == null ? d : v; } catch { return d; } }, set(k, v) { try { localStorage.setItem('lq_' + k, v); } catch {} } };
+
+let uid, roomId;
+let meta = {}, questions = [], keys = [];
+let state = { current: '', phase: 'lobby' };
+let display = { names: false, answers: false, key: false };
+let players = {}, answers = {};
+const ui = { filter: 'all', sort: 'join', qr: false, gcol: null, gdir: 1 };
+let lastFx = '';
+
+/* ---------- levels and classes ---------- */
+const LEVEL_CLASSES = { P4: ['EP4A'], P5: ['EP5B', 'EP5C'], P6: ['EP6A', 'EP6X'], S1: ['E1A'], S2: ['E2A'] };
+function levelOfCls(c) {
+  c = String(c || '').toUpperCase().trim();
+  let m = c.match(/^EP?([4-6])/); if (m && c.startsWith('EP')) return 'P' + m[1];
+  m = c.match(/^E([1-6])/); if (m) return 'S' + m[1];
+  m = c.match(/^([PS][1-6])/); if (m) return m[1];
+  return '';
+}
+const codeOfCls = c => { const l = levelOfCls(c); return l.startsWith('P') ? 'E' + l : l || String(c || '').toUpperCase(); };
+const folderOf = e => e.kind === 'private' ? 'stu:' + (e.student || '?') : 'lvl:' + (levelOfCls(e.cls) || 'Other');
+const folderName = f => f.slice(4);
+
+/* ---------- parsing and marking ---------- */
+function parse(text) {
+  const qs = [], ks = [], errors = [];
+  text.split(/\r?\n/).forEach((raw, li) => {
+    let line = raw.replace(/\t+/g, ' ').trim();
+    if (/^".*"$/.test(line)) line = line.slice(1, -1).replace(/""/g, '"').trim();
+    if (!line) return;
+    let lw = null;
+    line = line.replace(/\s*##\s*(\d+(?:\.\d+)?)\s*$/, (m, n) => { lw = +n; return ''; });
+    const k = [], b = [], w = []; let bad = '';
+    const takeW = s => { let bw = null; s = s.replace(/\s*##\s*(\d+(?:\.\d+)?)\s*/, (m, n) => { bw = +n; return ''; }); return [s, bw]; };
+    const tpl = line.replace(/\[([^\]]*)\]|\{([^}]*)\}/g, (m, fill, choice) => {
+      let bw;
+      if (fill !== undefined) { [fill, bw] = takeW(fill); k.push(fill.split('|').map(s => s.trim()).filter(Boolean)); b.push({ t: 'f' }); }
+      else {
+        [choice, bw] = takeW(choice);
+        const o = choice.split('|').map(s => s.trim()).filter(Boolean);
+        const right = o.filter(x => x.startsWith('*')).map(x => x.slice(1).trim());
+        if (o.length < 2 || !right.length) bad = 'a { } needs at least 2 choices and one marked with *';
+        k.push(right); b.push({ t: 'c', o: o.map(x => x.replace(/^\*/, '').trim()) });
+      }
+      w.push(bw ?? lw ?? 1);
+      return '{{' + (k.length - 1) + '}}';
+    }).replace(/\s*\/\/\s*/g, '\n');
+    if (!k.length) errors.push(`Line ${li + 1}: no [blank] or {choice} found`);
+    else if (bad) errors.push(`Line ${li + 1}: ${bad}`);
+    else if (k.some(a => !a.length)) errors.push(`Line ${li + 1}: empty [ ]`);
+    else { const q = { tpl, n: k.length, b, mc: b.length === 1 && b[0].t === 'c' }; if (w.some(x => x !== 1)) q.w = w; qs.push(q); ks.push(k); }
+  });
+  return { qs, ks, errors };
+}
+const renderTpl = (tpl, fn) => tpl.split(/\{\{(\d+)\}\}/).map((p, i) => i % 2 ? fn(+p) : esc(p)).join('');
+function norm(s) {
+  s = String(s ?? '').replace(/[‘’ʼ]/g, "'").replace(/[“”]/g, '"').replace(/\s+/g, ' ').trim();
+  return meta.cs ? s : s.toLowerCase();
+}
+const isOk = (typed, alts) => { const t = norm(typed); return t !== '' && alts.some(k => norm(k) === t); };
+
+/* ---------- data helpers ---------- */
+const N = () => questions.length;
+const wt = (q, i) => +(toArr(questions[q]?.w)[i]) || 1;
+const qMax = q => keys[q].reduce((s, _, i) => s + wt(q, i), 0);
+const skipList = () => String(state.skip || '').split(',').filter(x => x !== '').map(Number);
+const isSkip = q => skipList().includes(q);
+const totalMarks = () => keys.reduce((s, k, q) => s + (isSkip(q) ? 0 : qMax(q)), 0);
+const cur = () => (state.current === '' || state.current == null) ? -1 : +state.current;
+const studentMode = () => meta.mode === 'student';
+const FINAL = ['correct', 'partial', 'incorrect'];
+const fmt = x => Math.round(x * 10) / 10;
+function rec(q, p) {
+  const r = answers?.[q]?.[p];
+  if (!r) return null;
+  const a = toArr(r.a);
+  const c = keys[q].map((alts, i) => isOk(a[i], alts));
+  return { a, c, done: !!r.done, tries: r.tries || 0, score: c.reduce((s, ok, i) => s + (ok ? wt(q, i) : 0), 0) };
+}
+function status(q, p) {
+  if (isSkip(q)) return 'skipped';
+  const r = rec(q, p);
+  if (!r) return 'none';
+  const fin = r.done || state.phase === 'ended' || (!studentMode() && (q < cur() || (q === cur() && state.phase === 'closed')));
+  if (!fin) return 'answering';
+  return r.score === qMax(q) ? 'correct' : r.score > 0 ? 'partial' : 'incorrect';
+}
+function scoreOf(p) { let s = 0; for (let q = 0; q < N(); q++) { if (isSkip(q)) continue; const r = rec(q, p); if (r) s += r.score; } return s; }
+function progressOf(p) { let d = 0; for (let q = 0; q < N(); q++) if (FINAL.includes(status(q, p))) d++; return d; }
+function accOf(p) {
+  let s = 0, t = 0;
+  for (let q = 0; q < N(); q++) if (FINAL.includes(status(q, p))) { s += rec(q, p).score; t += qMax(q); }
+  return t ? Math.round(s / t * 100) : null;
+}
+function qStats(q) {
+  const o = { correct: 0, partial: 0, incorrect: 0, none: 0, answering: 0, pts: 0, max: 0 };
+  for (const p of Object.keys(players)) {
+    const st = status(q, p); o[st] = (o[st] || 0) + 1;
+    if (FINAL.includes(st)) { o.pts += rec(q, p).score; o.max += qMax(q); }
+  }
+  o.acc = o.max ? Math.round(o.pts / o.max * 100) : null;
+  return o;
+}
+function classAcc() {
+  let s = 0, t = 0;
+  for (let q = 0; q < N(); q++) { if (isSkip(q)) continue; const o = qStats(q); s += o.pts; t += o.max; }
+  return t ? Math.round(s / t * 100) : null;
+}
+function plist() {
+  const l = Object.entries(players).sort((a, b) => (a[1].joined || 0) - (b[1].joined || 0));
+  if (ui.sort === 'acc' && VIEW === 'teacher') l.sort((a, b) => (accOf(a[0]) ?? 101) - (accOf(b[0]) ?? 101));
+  return l;
+}
+const joinUrl = (id = roomId) => new URL('join.html?room=' + id, location.href).href;
+
+/* ---------- pages ---------- */
+let bank = {}, sessions = {}, editingId = '', titleTouched = false, dataOff = [];
+const signedIn = () => !!(auth.currentUser && !auth.currentUser.isAnonymous);
+let libFolder = '';
+function showPage() {
+  if (roomId) return;
+  $('modal').classList.add('hidden');
+  let pg = (location.hash || '').slice(1) || (signedIn() ? 'home' : 'create');
+  if (!signedIn() && pg !== 'create') pg = 'create';
+  ['pgHome', 'pgLibrary', 'pgReports', 'setup'].forEach(id => $(id).classList.add('hidden'));
+  $({ home: 'pgHome', library: 'pgLibrary', reports: 'pgReports', create: 'setup' }[pg] || 'pgHome').classList.remove('hidden');
+  document.querySelectorAll('#side [data-pg]').forEach(a => a.classList.toggle('on', a.dataset.pg === pg));
+  if (pg === 'home') renderHome(); else if (pg === 'library') renderLib(); else if (pg === 'reports') renderReports();
+  window.scrollTo(0, 0);
+}
+window.addEventListener('hashchange', () => { if (roomId) { location.href = 'teacher.html' + location.hash; return; } showPage(); });
+$('btnSet').onclick = () => {
+  const m = $('setMenu');
+  m.innerHTML = signedIn() ? `<div class="muted" style="font-size:13px;padding:4px 6px">Signed in with Google</div><button class="nav" id="btnOut">Sign out</button>`
+    : `<button class="nav" id="btnIn">Sign in with Google</button>`;
+  m.classList.toggle('hidden');
+  if ($('btnOut')) $('btnOut').onclick = async () => { await signOut(auth); location.href = 'teacher.html'; };
+  if ($('btnIn')) $('btnIn').onclick = google;
+};
+
+const sessList = () => Object.entries(sessions).sort((a, b) => (b[1].created || 0) - (a[1].created || 0));
+const dateStr = t => t ? new Date(t).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }) : '';
+const dateTime = t => t ? new Date(t).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }) : '';
+function sessRow(id, s) {
+  const hw = s.kind === 'hw', open = hw && (!s.due || Date.now() <= s.due);
+  const type = hw ? `<span class="tag hw">Homework · ${open ? (s.due ? 'open' : 'no deadline') : 'closed'}</span>` : `<span class="tag live">Live</span>`;
+  const acc = s.acc == null ? '–' : `<div style="display:flex;align-items:center;gap:8px"><div class="bar" style="width:90px"><div style="width:${s.acc}%"></div></div>${s.acc}%</div>`;
+  const when = hw ? (s.due ? 'Due ' + dateStr(s.due) : 'No deadline') : dateTime(s.created);
+  return `<tr><td><div style="font-weight:600">${esc(s.title)}</div><div style="margin-top:4px">${type}</div></td><td>${esc(s.cls || '–')}</td><td>${s.n ?? 0}</td><td>${acc}</td><td class="muted">${when}</td>
+    <td class="acts"><a href="teacher.html?room=${id}"><button class="sec sm">View report</button></a>${hw ? `<button class="plain sm" data-copy="${id}">Copy link</button>` : ''}</td></tr>`;
+}
+function renderReports() {
+  const sel = $('repCls'), keep = sel.value;
+  const clss = [...new Set(sessList().map(([, s]) => s.cls).filter(Boolean))].sort();
+  sel.innerHTML = '<option value="">Class: All</option>' + clss.map(c => `<option${c === keep ? ' selected' : ''}>${esc(c)}</option>`).join('');
+  const t = $('repType').value;
+  const rows = sessList().filter(([, s]) => (!sel.value || s.cls === sel.value) && (!t || (t === 'hw') === (s.kind === 'hw')));
+  $('repRows').innerHTML = rows.map(([id, s]) => sessRow(id, s)).join('') || `<tr><td colspan="6" class="muted">No reports yet. Every live game and homework appears here automatically.</td></tr>`;
+}
+$('repCls').onchange = renderReports; $('repType').onchange = renderReports;
+document.addEventListener('click', async e => {
+  const c = e.target.closest('[data-copy]'); if (!c) return;
+  try { await navigator.clipboard.writeText(joinUrl(c.dataset.copy)); c.textContent = 'Copied ✓'; } catch { prompt('Copy this link:', joinUrl(c.dataset.copy)); }
+});
+function playsOf(qid) { const l = sessList().filter(([, s]) => s.qid === qid); return { n: l.length, cls: [...new Set(l.map(([, s]) => s.cls).filter(Boolean))] }; }
+function libRow(id, e) {
+  const pl = playsOf(id), f = folderOf(e);
+  const lab = (e.kind === 'private' ? e.student : levelOfCls(e.cls) || 'Other') + (pl.cls.length ? ' · ' + pl.cls.join(', ') : (e.kind === 'class' && e.cls ? ' · ' + e.cls : ''));
+  return `<tr><td><div style="font-weight:600">${esc(e.title || 'Untitled')}</div><div class="muted" style="font-size:12px;margin-top:3px">${e.n || 0} question(s) · ${e.mode === 'student' ? 'Student-paced' : 'Teacher-paced'}</div></td>
+    <td><span class="tag">${esc(lab)}</span></td><td>${pl.n}</td><td class="muted">${dateStr(e.updated)}</td>
+    <td class="acts"><button class="sm" data-bk="start" data-id="${id}">▶ Start</button><button class="sec sm" data-bk="assign" data-id="${id}">Assign</button><button class="plain sm" data-bk="edit" data-id="${id}">Edit</button><button class="plain sm" data-bk="dup" data-id="${id}" title="Duplicate">Copy</button><button class="warn sm" data-bk="del" data-id="${id}" aria-label="Delete">✕</button></td></tr>`;
+}
+function renderLib() {
+  const list = Object.entries(bank);
+  const cnt = {}; list.forEach(([, e]) => { const f = folderOf(e); cnt[f] = (cnt[f] || 0) + 1; });
+  const lv = ['P4', 'P5', 'P6', 'S1', 'S2', 'S3'].filter(l => cnt['lvl:' + l]).concat(Object.keys(cnt).filter(f => f.startsWith('lvl:') && !['P4', 'P5', 'P6', 'S1', 'S2', 'S3'].includes(folderName(f))).map(folderName));
+  const st = Object.keys(cnt).filter(f => f.startsWith('stu:')).map(folderName).sort();
+  const fb = (f, label) => `<button class="fd${libFolder === f ? ' on' : ''}" data-f="${esc(f)}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 6h7l2 2h9v11H3z"/></svg>${esc(label)} <small>· ${f ? cnt[f] || 0 : list.length}</small></button>`;
+  $('folders').innerHTML = fb('', 'All activities') + (lv.length ? '<div class="h">LEVELS</div>' + lv.map(l => fb('lvl:' + l, l)).join('') : '') + (st.length ? '<div class="h">PRIVATE STUDENTS</div>' + st.map(s => fb('stu:' + s, s)).join('') : '');
+  $('libHead').textContent = libFolder ? folderName(libFolder) : 'All activities';
+  const q = $('libQ').value.trim().toLowerCase();
+  const rows = list.filter(([, e]) => (!libFolder || folderOf(e) === libFolder) && (!q || [e.title, e.topic, e.src].join(' ').toLowerCase().includes(q)))
+    .sort((a, b) => $('libSort').value === 'title' ? String(a[1].title).localeCompare(String(b[1].title), undefined, { numeric: true }) : (b[1].updated || 0) - (a[1].updated || 0));
+  $('libRows').innerHTML = rows.map(([id, e]) => libRow(id, e)).join('') || `<tr><td colspan="5" class="muted">${list.length ? 'No activities match.' : 'Nothing saved yet. Press “+ Create”, paste your questions and press “Save to library”.'}</td></tr>`;
+}
+$('folders').onclick = e => { const b = e.target.closest('[data-f]'); if (b) { libFolder = b.dataset.f; renderLib(); } };
+$('libQ').oninput = renderLib; $('libSort').onchange = renderLib;
+function renderHome() {
+  const seen = new Set(), recent = [];
+  for (const [, s] of sessList()) { if (s.qid && bank[s.qid] && !seen.has(s.qid)) { seen.add(s.qid); recent.push(s.qid); } if (recent.length >= 5) break; }
+  if (recent.length < 5) Object.entries(bank).sort((a, b) => (b[1].updated || 0) - (a[1].updated || 0)).forEach(([id]) => { if (recent.length < 5 && !seen.has(id)) { seen.add(id); recent.push(id); } });
+  $('homeRecent').innerHTML = recent.length ? `<table><tbody>${recent.map(id => libRow(id, bank[id])).join('')}</tbody></table>` : '<p class="muted">Nothing yet. Press “+ Create” to make your first quiz.</p>';
+  const reps = sessList().slice(0, 5);
+  $('homeRep').innerHTML = reps.length ? `<table><tbody>${reps.map(([id, s]) => sessRow(id, s)).join('')}</tbody></table>` : '<p class="muted">No reports yet.</p>';
+}
+document.addEventListener('click', async ev => {
+  const b = ev.target.closest('[data-bk]'); if (!b) return;
+  const id = b.dataset.id, e = bank[id]; if (!e) return;
+  const act = b.dataset.bk;
+  if (act === 'edit') { location.hash = '#create'; fillForm(id); }
+  else if (act === 'dup') {
+    const nid = newId();
+    try { await set(ref(db, `banks/${uid}/${nid}`), { ...e, title: (e.title || 'Quiz') + ' (copy)', updated: serverTimestamp() }); } catch (err) { alert('Could not copy: ' + err.message); }
+  } else if (act === 'del') {
+    if (!confirm(`Delete “${e.title}” from your library? This can't be undone.`)) return;
+    try { await remove(ref(db, `banks/${uid}/${id}`)); if (editingId === id) { editingId = ''; formState(); } } catch (err) { alert('Could not delete: ' + err.message); }
+  } else if (act === 'start' || act === 'assign') {
+    const r = parse(e.src || '');
+    if (r.errors.length || !r.qs.length) { alert('This quiz has problems. Press “Edit” to check the preview.'); return; }
+    if (act === 'start') pickClass(e, cls => createRoom(e.title || 'Quiz', !!e.cs, e.mode === 'student' ? 'student' : 'teacher', r, { qid: id, cls }));
+    else assignDialog(id, e, r);
+  }
+});
+
+/* ---------- modal ---------- */
+const closeModal = () => $('modal').classList.add('hidden');
+$('modal').addEventListener('click', e => { if (e.target.id === 'modal' || e.target.closest('[data-close]')) closeModal(); });
+function openModal(html) { $('mbox').innerHTML = html; $('modal').classList.remove('hidden'); }
+function classChoices(e) {
+  if (e.kind === 'private') return [e.student].filter(Boolean);
+  const l = levelOfCls(e.cls), set = new Set(LEVEL_CLASSES[l] || []); if (e.cls) set.add(e.cls.toUpperCase());
+  return [...set];
+}
+function pickClass(e, go) {
+  const ch = classChoices(e);
+  if (ch.length <= 1) return go(ch[0] || '');
+  openModal(`<h2>Which class is playing?</h2><p class="muted">So the report shows the right class.</p><div>${ch.map(c => `<button data-pick="${esc(c)}">${esc(c)}</button>`).join('')}</div><button class="tog" data-close>Cancel</button>`);
+  $('mbox').querySelectorAll('[data-pick]').forEach(x => x.onclick = () => { closeModal(); go(x.dataset.pick); });
+}
+function hkDue(dstr) { const [y, m, d] = dstr.split('-').map(Number); return Date.UTC(y, m - 1, d, 15, 59, 59); }
+function assignDialog(id, e, r) {
+  const ch = classChoices(e);
+  const t = new Date(Date.now() + 7 * 864e5), def = t.toISOString().slice(0, 10), min = new Date().toISOString().slice(0, 10);
+  openModal(`<h2>Assign as homework</h2><p style="margin:0 0 12px"><b>${esc(e.title)}</b></p>
+    ${ch.length ? `<label class="muted">Class</label><br><select id="aCls" style="margin:4px 0 12px">${ch.map(c => `<option>${esc(c)}</option>`).join('')}</select><br>` : ''}
+    <label class="muted" for="aDue">Deadline (closes at 11:59 pm Hong Kong time)</label><input type="date" id="aDue" value="${def}" min="${min}" style="margin:4px 0 8px;max-width:220px">
+    <p><label><input type="checkbox" id="aNo"> No deadline</label></p>
+    <p class="muted" style="font-size:13px">Students open the link and type their name. They can redo it for practice, but the report keeps their first attempt.</p>
+    <div id="aOut"></div><button id="aGo">Create homework link</button><button class="tog" data-close>Close</button>`);
+  $('aNo').onchange = () => { $('aDue').disabled = $('aNo').checked; };
+  $('aGo').onclick = async () => {
+    const due = $('aNo').checked ? null : ($('aDue').value ? hkDue($('aDue').value) : null);
+    if (!$('aNo').checked && !due) { alert('Please choose a date, or tick “No deadline”.'); return; }
+    $('aGo').disabled = true;
+    const rid = await createRoom(e.title || 'Quiz', !!e.cs, 'student', r, { qid: id, cls: $('aCls') ? $('aCls').value : '', hw: true, due });
+    if (!rid) { $('aGo').disabled = false; return; }
+    $('aGo').classList.add('hidden');
+    $('aOut').innerHTML = `<p><b>Homework link</b>${due ? ' · due ' + dateStr(due) : ' · no deadline'}</p><div class="link">${esc(joinUrl(rid))}</div><div id="aQr" style="margin:8px 0"></div>
+      <button class="sec" data-copy="${rid}">Copy link</button><a href="teacher.html?room=${rid}"><button class="plain">Open report</button></a>`;
+    if (window.qrcode) { const qr = window.qrcode(0, 'M'); qr.addData(joinUrl(rid)); qr.make(); $('aQr').innerHTML = qr.createImgTag(4, 4); }
+  };
+}
+
+/* ---------- create form ---------- */
+function showPreview() {
+  const r = parse($('src').value);
+  let h = '';
+  if (r.errors.length) h += '<p class="err">' + r.errors.map(esc).join('<br>') + '</p>';
+  const nb = r.ks.reduce((s, k) => s + k.length, 0), nm = r.qs.reduce((s, q, qi) => s + r.ks[qi].reduce((t, _, i) => t + (q.w ? q.w[i] : 1), 0), 0);
+  h += `<p class="muted">${r.qs.length} question(s) · ${nb} blank(s)${nm !== nb ? ' · ' + fmt(nm) + ' marks' : ''}</p>`;
+  h += r.qs.map((q, qi) => `<div style="border-top:1px solid var(--line2);padding-top:6px"><span class="muted">Q${qi + 1}</span><div class="q" style="font-size:17px">` +
+    renderTpl(q.tpl, i => (q.b[i].t === 'c'
+      ? `<span class="blank" style="font-weight:500">${q.b[i].o.map(o => r.ks[qi][i].includes(o) ? `<b style="color:var(--green)">${esc(o)}</b>` : esc(o)).join(' / ')}</span>`
+      : `<span class="blank">${esc(r.ks[qi][i].join(' / '))}</span>`) + (q.w && q.w[i] !== 1 ? `<sup class="muted">${q.w[i]}m</sup>` : '')) + (q.mc ? ' <span class="pill wait">MC</span>' : '') + '</div></div>').join('');
+  $('prevOut').innerHTML = h;
+  return r;
+}
+$('btnPrev').onclick = showPreview;
+const kind = () => document.querySelector('input[name=kind]:checked').value;
+const vals = ids => Object.fromEntries(ids.map(i => [i, $(i).value.trim()]));
+function tagsFromForm() {
+  if (kind() === 'class') { const v = vals(['cls', 'book', 'page', 'topicC']); return { kind: 'class', cls: v.cls.toUpperCase(), book: v.book, page: v.page, topic: v.topicC }; }
+  const v = vals(['stu', 'lvl', 'topicP']); return { kind: 'private', student: v.stu, level: v.lvl.toUpperCase(), topic: v.topicP };
+}
+function autoTitle(t) {
+  const parts = t.kind === 'class'
+    ? [t.cls && codeOfCls(t.cls), t.book && 'Book ' + t.book, t.page && 'P.' + t.page, t.topic]
+    : [t.student, t.level, t.topic];
+  return parts.filter(Boolean).join('_');
+}
+function syncKind() {
+  $('fClass').classList.toggle('hidden', kind() !== 'class');
+  $('fPriv').classList.toggle('hidden', kind() !== 'private');
+  if (!titleTouched) $('title').value = autoTitle(tagsFromForm());
+}
+document.querySelectorAll('input[name=kind]').forEach(x => x.onchange = syncKind);
+['cls', 'book', 'page', 'topicC', 'stu', 'lvl', 'topicP'].forEach(i => $(i).addEventListener('input', syncKind));
+$('title').addEventListener('input', () => { titleTouched = $('title').value.trim() !== ''; });
+function fillForm(id) {
+  const e = bank[id]; if (!e) return;
+  editingId = id;
+  document.querySelector(`input[name=kind][value=${e.kind === 'private' ? 'private' : 'class'}]`).checked = true;
+  $('cls').value = e.cls || ''; $('book').value = e.book || ''; $('page').value = e.page || ''; $('topicC').value = e.kind === 'class' ? e.topic || '' : '';
+  $('stu').value = e.student || ''; $('lvl').value = e.level || ''; $('topicP').value = e.kind === 'private' ? e.topic || '' : '';
+  $('title').value = e.title || ''; titleTouched = !!e.title && e.title !== autoTitle(e);
+  document.querySelector(`input[name=mode][value=${e.mode === 'student' ? 'student' : 'teacher'}]`).checked = true;
+  $('src').value = e.src || ''; $('cs').checked = !!e.cs;
+  syncKind(); formState(); showPreview();
+}
+function formState() {
+  $('formHead').textContent = editingId ? 'Editing: ' + ($('title').value || 'quiz') : 'New quiz';
+  $('btnSave').textContent = editingId ? 'Save changes' : 'Save to library';
+  $('btnSaveNew').classList.toggle('hidden', !editingId);
+  $('btnClear').classList.toggle('hidden', !editingId);
+}
+$('btnClear').onclick = () => {
+  editingId = ''; titleTouched = false;
+  ['cls', 'book', 'page', 'topicC', 'stu', 'lvl', 'topicP', 'title', 'src'].forEach(i => $(i).value = '');
+  $('cs').checked = false; $('prevOut').innerHTML = ''; formState();
+};
+const newId = () => 'q' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+async function saveBank(asNew) {
+  const r = showPreview();
+  if (!r.qs.length) { alert('Please paste at least one question first.'); return; }
+  if (r.errors.length && !confirm('Some lines have problems (see the preview). Save anyway?')) return;
+  const t = tagsFromForm();
+  if (t.kind === 'class' && !t.cls) { alert('Please fill in the class.'); return; }
+  if (t.kind === 'private' && !t.student) { alert('Please fill in the student name.'); return; }
+  const id = (!asNew && editingId) || newId();
+  const e = { ...t, title: $('title').value.trim() || autoTitle(t), src: $('src').value, cs: $('cs').checked,
+    mode: document.querySelector('input[name=mode]:checked').value, n: r.qs.length, updated: serverTimestamp() };
+  try {
+    await set(ref(db, `banks/${uid}/${id}`), e);
+    editingId = id; formState();
+    $('saveMsg').textContent = 'Saved ✓'; setTimeout(() => { $('saveMsg').textContent = ''; }, 2500);
+  } catch (err) { alert('Could not save: ' + err.message); }
+}
+$('btnSave').onclick = () => saveBank(false);
+$('btnSaveNew').onclick = () => saveBank(true);
+$('btnCreate').onclick = () => {
+  const r = showPreview();
+  if (r.errors.length || !r.qs.length) { alert('Please fix the problems in the preview first.'); return; }
+  const t = tagsFromForm();
+  createRoom($('title').value.trim() || 'Quiz', $('cs').checked, document.querySelector('input[name=mode]:checked').value, r, { qid: editingId || '', cls: t.kind === 'class' ? t.cls : t.student });
+};
+function startData() {
+  dataOff.forEach(f => f()); dataOff = [];
+  if (!signedIn()) { showPage(); return; }
+  dataOff.push(onValue(ref(db, `banks/${uid}`), s => { bank = s.val() || {}; showPage(); },
+    err => msg('Could not open the library (' + err.message + '). The database rules may need updating.')));
+  dataOff.push(onValue(ref(db, `sessions/${uid}`), s => { sessions = s.val() || {}; showPage(); }, () => {}));
+}
+
+/* ---------- create room ---------- */
+async function createRoom(title, cs, mode, r, o = {}) {
+  const ch = 'abcdefghjkmnpqrstuvwxyz23456789';
+  let id = ''; for (let i = 0; i < 7; i++) id += ch[Math.floor(Math.random() * ch.length)];
+  $('btnCreate').disabled = true;
+  const m = { owner: uid, title, cs, mode, created: serverTimestamp() };
+  if (o.qid) m.qid = o.qid; if (o.cls) m.cls = o.cls; if (o.hw) m.hw = true; if (o.due) m.due = o.due;
+  try {
+    await set(ref(db, `rooms/${id}/meta`), m);
+    await update(ref(db, `rooms/${id}`), { questions: r.qs, keys: r.ks, state: o.hw ? { current: '', phase: 'open' } : { current: '', phase: 'lobby' }, display: { names: false, answers: false, key: false } });
+    if (signedIn()) {
+      const s = { title, kind: o.hw ? 'hw' : 'live', created: serverTimestamp(), n: 0 };
+      if (o.qid) s.qid = o.qid; if (o.cls) s.cls = o.cls; if (o.due) s.due = o.due;
+      await set(ref(db, `sessions/${uid}/${id}`), s).catch(() => {});
+    }
+  } catch (e) { alert('Could not create the room: ' + e.message); $('btnCreate').disabled = false; return null; }
+  $('btnCreate').disabled = false;
+  if (o.hw) return id;
+  meta = m; questions = r.qs; keys = r.ks;
+  enterRoom(id);
+  return id;
+}
+async function resume(id) {
+  try {
+    const m = (await get(ref(db, `rooms/${id}/meta`))).val();
+    if (!m) { msg('Room not found.'); return; }
+    if (m.owner !== uid) { msg('This room was created with another account or browser. Open it there.'); return; }
+    meta = m;
+    questions = toArr((await get(ref(db, `rooms/${id}/questions`))).val());
+    keys = toArr((await get(ref(db, `rooms/${id}/keys`))).val()).map(k => toArr(k).map(toArr));
+    enterRoom(id);
+  } catch (e) { msg('Could not open the room: ' + e.message); }
+}
+let ansCount = -1;
+function enterRoom(id) {
+  roomId = id;
+  history.replaceState(null, '', '?room=' + id + (VIEW === 'projector' ? '&view=projector' : ''));
+  ['login', 'pgHome', 'pgLibrary', 'pgReports', 'setup'].forEach(x => $(x).classList.add('hidden'));
+  document.querySelectorAll('#side [data-pg]').forEach(a => a.classList.toggle('on', a.dataset.pg === 'reports' && state.phase === 'ended'));
+  document.title = meta.title + (VIEW === 'projector' ? ' · Projector' : ' · Teacher');
+  if (VIEW === 'projector') { $('pjHead').classList.remove('hidden'); $('pjTitle').textContent = meta.title; setupMusic(); }
+  onValue(ref(db, `rooms/${id}/state`), s => { state = s.val() || state; render(); musicStage(); });
+  onValue(ref(db, `rooms/${id}/display`), s => { display = Object.assign({ names: false, answers: false, key: false }, s.val() || {}); render(); });
+  onValue(ref(db, `rooms/${id}/players`), s => { players = s.val() || {}; render(); });
+  onValue(ref(db, `rooms/${id}/answers`), s => {
+    answers = s.val() || {};
+    let c = 0; Object.values(answers).forEach(q => Object.values(q || {}).forEach(r => { c += r.tries || 1; }));
+    if (VIEW === 'projector' && ansCount >= 0 && c > ansCount && state.phase !== 'ended') pop();
+    ansCount = c;
+    render();
+  });
+  onValue(ref(db, `rooms/${id}/next`), s => { const n = s.val(); if (n) location.href = 'teacher.html?room=' + n + (VIEW === 'projector' ? '&view=projector' : ''); });
+}
+
+/* ---------- sound ---------- */
+let actx = null;
+function ac() { if (!actx) { try { actx = new (window.AudioContext || window.webkitAudioContext)(); } catch { return null; } } if (actx.state === 'suspended') actx.resume(); return actx; }
+function tone(t, f0, f1, dur, vol) { const c = ac(); if (!c) return; const o = c.createOscillator(), g = c.createGain(); o.type = 'sine'; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f1, t + dur); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.005); g.gain.exponentialRampToValueAtTime(0.0001, t + dur); o.connect(g).connect(c.destination); o.start(t); o.stop(t + dur + 0.02); }
+let lastPop = 0;
+function pop() {
+  if (store.get('mute', '0') === '1') return;
+  const c = ac(); if (!c || c.state !== 'running') return;
+  const now = c.currentTime; if (now - lastPop < 0.12) return; lastPop = now;
+  const p = 1 + Math.random() * 0.12, v = Math.min(1, +store.get('vol', '0.6') + 0.3) * 0.5;
+  tone(now + 0.01, 450 * p, 1150 * p, 0.07, v); tone(now + 0.09, 600 * p, 1500 * p, 0.07, v * 0.85);
+}
+const TRACKS = {
+  lobby: [['lobby-1-kids-fun', 'Kids Fun'], ['lobby-2-happy-kids', 'Happy Kids'], ['lobby-3-fun-fun', 'Fun Fun'], ['lobby-4-bouncy', 'Bouncy'], ['lobby-5-playful', 'Playful']],
+  quiz: [['quiz-1-thinking-time', 'Thinking Time'], ['quiz-2-timer-loop', 'Timer Loop'], ['quiz-3-heartbeat', 'Heartbeat'], ['quiz-4-calm-kids', 'Calm Kids']]
+};
+let stage = '';
+function setupMusic() {
+  const sel = k => `<label>${k === 'lobby' ? 'Lobby' : 'Questions'} <select id="m_${k}">${TRACKS[k].map(([f, n]) => `<option value="${f}"${store.get('t_' + k, TRACKS[k][0][0]) === f ? ' selected' : ''}>${n}</option>`).join('')}</select></label>`;
+  $('mus').innerHTML = `${sel('lobby')}${sel('quiz')}<label>Vol <input type="range" id="m_vol" min="0" max="1" step="0.05" value="${store.get('vol', '0.6')}" aria-label="Music volume"></label><button id="m_mute"></button><button id="m_play" class="hidden">▶ Start music</button>`;
+  const bg = $('bgm'); bg.volume = +store.get('vol', '0.6');
+  const muteLabel = () => { $('m_mute').textContent = store.get('mute', '0') === '1' ? '🔇 Unmute' : '🔊 Mute'; bg.muted = store.get('mute', '0') === '1'; };
+  muteLabel();
+  $('m_mute').onclick = () => { store.set('mute', store.get('mute', '0') === '1' ? '0' : '1'); muteLabel(); };
+  $('m_vol').oninput = e => { bg.volume = +e.target.value; store.set('vol', e.target.value); };
+  ['lobby', 'quiz'].forEach(k => { $('m_' + k).onchange = e => { store.set('t_' + k, e.target.value); if (stage === k) { stage = ''; musicStage(); } }; });
+  $('m_play').onclick = () => { ac(); bg.play().then(() => $('m_play').classList.add('hidden')).catch(() => {}); };
+  document.addEventListener('click', () => { ac(); if (stage && bg.paused && bg.src) bg.play().then(() => $('m_play').classList.add('hidden')).catch(() => {}); });
+}
+function musicStage() {
+  if (VIEW !== 'projector') return;
+  const want = state.phase === 'lobby' ? 'lobby' : state.phase === 'ended' ? '' : 'quiz';
+  if (want === stage) return;
+  stage = want;
+  const bg = $('bgm');
+  if (!want) { bg.pause(); return; }
+  bg.src = 'music/' + store.get('t_' + want, TRACKS[want][0][0]) + '.mp3';
+  bg.play().then(() => $('m_play').classList.add('hidden')).catch(() => $('m_play').classList.remove('hidden'));
+}
+
+/* ---------- actions ---------- */
+const setState = (current, phase, skip = state.skip || '') => set(ref(db, `rooms/${roomId}/state`), skip ? { current: String(current), phase, skip } : { current: String(current), phase });
+const keyOff = () => display.key ? set(ref(db, `rooms/${roomId}/display/key`), false) : null;
+async function act(a, arg) {
+  try {
+    if (a === 'start') { await keyOff(); await setState(studentMode() ? '' : 0, 'open'); }
+    else if (a === 'show') await setState(cur(), 'closed');
+    else if (a === 'next') {
+      if (state.phase === 'open') {
+        const busy = Object.keys(players).filter(p => !FINAL.includes(status(cur(), p))).length;
+        if (busy && !confirm(`${busy} student(s) are still answering. Move to the next question?`)) return;
+      }
+      await keyOff();
+      await setState(cur() + 1, 'open');
+    }
+    else if (a === 'skip') {
+      const q = cur(), last = q === N() - 1;
+      if (!confirm(`Skip Question ${q + 1}? It won't count in scores or reports.` + (last ? ' This is the last question, so the quiz will end.' : ''))) return;
+      const sk = [...new Set([...skipList(), q])].sort((x, y) => x - y).join(',');
+      await keyOff();
+      await setState(last ? q : q + 1, last ? 'ended' : 'open', sk);
+    }
+    else if (a === 'qr') { ui.qr = !ui.qr; render(); }
+    else if (a === 'finish') await setState(cur(), 'ended');
+    else if (a === 'end') { if (confirm(meta.hw ? 'Close this homework now? Students can no longer answer.' : 'End the quiz now?')) await setState(cur() < 0 ? '' : cur(), 'ended'); }
+    else if (a === 'tog') await set(ref(db, `rooms/${roomId}/display/${arg}`), !display[arg]);
+    else if (a === 'filter') { ui.filter = arg; render(); }
+    else if (a === 'copy') {
+      try { await navigator.clipboard.writeText(joinUrl()); alert('Link copied'); } catch { prompt('Copy this link:', joinUrl()); }
+    }
+    else if (a === 'projector') window.open(location.pathname + '?room=' + roomId + '&view=projector', 'lq_projector');
+    else if (a === 'csv') exportCsv();
+    else if (a === 'kick') {
+      const nm = players[arg]?.name || 'this student';
+      if (!confirm(`Remove ${nm}? Their answers will be deleted.`)) return;
+      const u = { [`players/${arg}`]: null };
+      for (let q = 0; q < N(); q++) if (answers?.[q]?.[arg]) u[`answers/${q}/${arg}`] = null;
+      await update(ref(db, `rooms/${roomId}`), u);
+    }
+    else if (a === 'gsort') { const c = arg === 'score' ? 'score' : +arg; if (ui.gcol === c) ui.gdir = -ui.gdir; else { ui.gcol = c; ui.gdir = 1; } render(); }
+    else if (a === 'home') location.href = 'teacher.html#home';
+    else if (a === 'report') location.href = 'teacher.html?room=' + roomId;
+    else if (a === 'restart') {
+      if (!confirm('Start a new room with the same questions? Students join again with the new link or QR.')) return;
+      const r = { qs: questions, ks: keys };
+      const nid = await createRoomSilently(r);
+      if (nid) await set(ref(db, `rooms/${roomId}/next`), nid);
+    }
+  } catch (e) { msg('Something went wrong: ' + e.message); }
+}
+async function createRoomSilently(r) {
+  const ch = 'abcdefghjkmnpqrstuvwxyz23456789';
+  let id = ''; for (let i = 0; i < 7; i++) id += ch[Math.floor(Math.random() * ch.length)];
+  const m = { owner: uid, title: meta.title, cs: !!meta.cs, mode: meta.mode || 'teacher', created: serverTimestamp() };
+  if (meta.qid) m.qid = meta.qid; if (meta.cls) m.cls = meta.cls;
+  await set(ref(db, `rooms/${id}/meta`), m);
+  await update(ref(db, `rooms/${id}`), { questions: r.qs, keys: r.ks, state: { current: '', phase: 'lobby' }, display: { names: false, answers: false, key: false } });
+  if (signedIn()) { const s = { title: meta.title, kind: 'live', created: serverTimestamp(), n: 0 }; if (meta.qid) s.qid = meta.qid; if (meta.cls) s.cls = meta.cls; await set(ref(db, `sessions/${uid}/${id}`), s).catch(() => {}); }
+  return id;
+}
+appEl.addEventListener('click', e => { const b = e.target.closest('[data-act]'); if (b) act(b.dataset.act, b.dataset.arg); });
+appEl.addEventListener('change', e => { if (e.target.id === 'sortSel') { ui.sort = e.target.value; render(); } });
+
+/* ---------- shared bits ---------- */
+function flowButtons() {
+  const ph = state.phase, last = cur() === N() - 1;
+  const b = [];
+  if (ph === 'lobby') b.push(`<button data-act="start">Start quiz</button>`);
+  else if (ph !== 'ended') {
+    if (!studentMode()) {
+      if (ph === 'open') b.push(`<button data-act="show">Show responses</button>`);
+      b.push(`<button class="sec" data-act="skip">Skip question</button>`);
+      if (!last) b.push(`<button class="sec" data-act="next">Next question →</button>`);
+      else if (ph === 'closed') b.push(`<button data-act="finish">Finish quiz</button>`);
+    }
+    b.push(`<button class="warn" data-act="end">${meta.hw ? 'Close homework' : 'End quiz'}</button>`);
+  }
+  return b.join('');
+}
+function toggles() {
+  const t = (k, label) => `<button class="tog${display[k] ? ' on' : ''}" data-act="tog" data-arg="${k}">${label}: ${display[k] ? 'on' : 'off'}</button>`;
+  return t('names', 'Show names') + t('answers', 'Show answers') + t('key', 'Show correct answer');
+}
+function donut(acc, size = 120) {
+  const c = 2 * Math.PI * 44, g = acc == null ? 0 : acc / 100 * c;
+  return `<svg width="${size}" height="${size}" viewBox="0 0 110 110" role="img" aria-label="Accuracy ${acc ?? 0}%">
+    <circle cx="55" cy="55" r="44" fill="none" stroke="${acc == null ? '#EFE7DC' : 'var(--red)'}" stroke-width="12"/>
+    <circle cx="55" cy="55" r="44" fill="none" stroke="var(--green)" stroke-width="12" stroke-dasharray="${g} ${c}" transform="rotate(-90 55 55)"/>
+    <text x="55" y="54" text-anchor="middle" style="font-size:20px;font-weight:700;fill:var(--pd)">${acc == null ? '–' : acc + '%'}</text>
+    <text x="55" y="70" text-anchor="middle" style="font-size:9px;fill:var(--mut)">accuracy</text></svg>`;
+}
+function statBoxes(o) {
+  return `<div class="stats">
+    <div class="stat" style="background:#90ED9C;color:#1B5E09"><b>${o.correct}</b>Correct</div>
+    <div class="stat" style="background:#FFC9A0;color:#6B4A00"><b>${o.partial}</b>Partly correct</div>
+    <div class="stat" style="background:#F09BAD;color:#5A1420"><b>${o.incorrect}</b>Incorrect</div>
+    <div class="stat" style="background:#C6BEB4;color:#3B2F25"><b>${o.none + o.answering}</b>No answer</div></div>`;
+}
+function qText(q, withKey) {
+  const B = toArr(questions[q].b);
+  return renderTpl(questions[q].tpl, i => {
+    if (questions[q].mc) return `<span class="blank">&nbsp;</span>`;
+    if (withKey) return `<span class="blank" style="color:var(--green);border-color:var(--green)">${esc(keys[q][i].join(' / '))}</span>`;
+    if (B[i]?.t === 'c') return `<span class="blank" style="color:var(--mut);font-weight:500">${esc(toArr(B[i].o).join(' / '))}</span>`;
+    return `<span class="blank">&nbsp;</span>`;
+  });
+}
+const TILE = ['#E12E2E', '#0082FF', '#F58C03', '#2EAD52', '#8E44AD', '#0E9AA7'];
+const tileSize = s => { const n = String(s).length; return n <= 18 ? 22 : n <= 32 ? 19 : n <= 50 ? 17 : 15; };
+function tiles(q, key, withCounts) {
+  if (!questions[q].mc) return '';
+  const o = toArr(toArr(questions[q].b)[0].o), right = keys[q][0];
+  const cnt = {};
+  if (withCounts) for (const p of Object.keys(players)) { const r = rec(q, p); if (r) cnt[r.a[0]] = (cnt[r.a[0]] || 0) + 1; }
+  const fs = Math.min(...o.map(tileSize));
+  return `<div class="tiles">${o.map((x, i) => { const ok = right.includes(x);
+    return `<div class="tile" style="background:${TILE[i % TILE.length]};font-size:${fs}px;${key && !ok ? 'opacity:.35' : ''}">${esc(x)}${key && ok ? ' ✓' : ''}${withCounts ? `<small>${cnt[x] || 0} answered</small>` : ''}</div>`; }).join('')}</div>`;
+}
+function chart() {
+  const n = N(), W = 640, H = 220, L = 36, B = 30, T = 12;
+  if (!n) return '';
+  const x = i => L + (n === 1 ? (W - L - 20) / 2 : i * (W - L - 20) / (n - 1));
+  const y = v => T + (100 - v) / 100 * (H - T - B);
+  const pts = [];
+  for (let q = 0; q < n; q++) { if (isSkip(q)) continue; const a = qStats(q).acc; if (a != null) pts.push([x(q), y(a), a]); }
+  const avg = classAcc();
+  let s = `<svg viewBox="0 0 ${W} ${H}" style="width:100%;max-width:${W}px" role="img" aria-label="Accuracy by question">`;
+  [0, 50, 100].forEach(v => { s += `<line x1="${L}" x2="${W - 10}" y1="${y(v)}" y2="${y(v)}" stroke="#F1E8DC"/><text x="${L - 6}" y="${y(v) + 4}" text-anchor="end" style="font-size:11px;fill:var(--mut)">${v}%</text>`; });
+  if (avg != null) s += `<line x1="${L}" x2="${W - 10}" y1="${y(avg)}" y2="${y(avg)}" stroke="var(--blue)" stroke-dasharray="6 5"/>`;
+  if (pts.length > 1) s += `<polyline fill="none" stroke="var(--pd)" stroke-width="3" points="${pts.map(p => p[0] + ',' + p[1]).join(' ')}"/>`;
+  pts.forEach(p => { s += `<circle cx="${p[0]}" cy="${p[1]}" r="5" fill="${p[2] >= 80 ? 'var(--green)' : p[2] >= 50 ? 'var(--yel)' : 'var(--red)'}"/>`; });
+  for (let q = 0; q < n; q++) if (!isSkip(q) && (n <= 20 || q % 2 === 0)) s += `<text x="${x(q)}" y="${H - 8}" text-anchor="middle" style="font-size:11px;fill:var(--mut)">Q${q + 1}</text>`;
+  return s + '</svg>' + (avg != null ? `<div class="muted" style="font-size:13px"><span style="color:var(--blue)">- - -</span> class average ${avg}%</div>` : '');
+}
+function confetti() {
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const cols = ['#E8784A', '#0082FF', '#2EAD52', '#F58C03', '#E12E2E'];
+  for (let i = 0; i < 60; i++) {
+    const d = document.createElement('div');
+    d.className = 'confetti';
+    d.style.left = Math.random() * 100 + 'vw';
+    d.style.background = cols[i % cols.length];
+    d.style.animationDelay = Math.random() * 0.6 + 's';
+    document.body.appendChild(d);
+    setTimeout(() => d.remove(), 3500);
+  }
+}
+
+/* ---------- render ---------- */
+function render() {
+  if (!roomId) return;
+  if (VIEW === 'projector') renderProjector(); else { renderTeacher(); saveSession(); }
+  if (VIEW === 'projector' && ui.qr && state.phase !== 'lobby') {
+    const ov = document.createElement('div');
+    ov.className = 'qrov'; ov.dataset.act = 'qr';
+    ov.innerHTML = `<div class="qrbox"><div class="big" style="margin-bottom:6px">Scan to join</div><div id="bigqr"></div><div class="link" style="margin:8px 0;font-size:18px">${esc(joinUrl())}</div><button data-act="qr">Close</button></div>`;
+    appEl.appendChild(ov);
+    if (window.qrcode) { const qr = window.qrcode(0, 'M'); qr.addData(joinUrl()); qr.make(); $('bigqr').innerHTML = qr.createImgTag(10, 4); }
+  }
+}
+let sessT = 0, sessLast = '';
+function saveSession() {
+  if (!signedIn() || meta.owner !== uid) return;
+  clearTimeout(sessT);
+  sessT = setTimeout(() => {
+    const v = { n: Object.keys(players).length, acc: classAcc(), ended: state.phase === 'ended' };
+    const k = JSON.stringify(v); if (k === sessLast) return; sessLast = k;
+    const s = { n: v.n, acc: v.acc ?? null, ended: v.ended, title: meta.title || 'Quiz', kind: meta.hw ? 'hw' : 'live' };
+    if (typeof meta.created === 'number') s.created = meta.created;
+    if (meta.qid) s.qid = meta.qid; if (meta.cls) s.cls = meta.cls; if (meta.due) s.due = meta.due;
+    update(ref(db, `sessions/${uid}/${roomId}`), s).catch(() => {});
+  }, 1500);
+}
+const qrBtn = () => `<button class="sec" data-act="qr">Show QR</button>`;
+
+function renderProjector() {
+  const ph = state.phase, list = plist();
+  $('pjTitle').textContent = meta.title || '';
+  const nm = (p, i) => display.names ? esc(players[p].name) : 'Student ' + (i + 1);
+  let h = '';
+  if (ph === 'lobby') {
+    h = `<div class="card" style="text-align:center">
+      <div class="muted">Join at</div><div class="big link" style="display:inline-block;margin:8px 0">${esc(joinUrl())}</div>
+      <div id="qr" style="margin:10px 0"></div>
+      <h2>${list.length} student(s) joined</h2>
+      <div class="chips">${list.map(([p]) => `<span>${esc(players[p].name)}</span>`).join('')}</div>
+      <div style="margin-top:14px">${flowButtons()}</div></div>`;
+    appEl.innerHTML = h;
+    if (window.qrcode) { const qr = window.qrcode(0, 'M'); qr.addData(joinUrl()); qr.make(); $('qr').innerHTML = qr.createImgTag(6, 8); }
+    return;
+  }
+  if (ph === 'ended') {
+    const acc = classAcc();
+    h = `<div class="card"><div class="row"><h2 style="margin:0">Session summary · ${esc(meta.title)}</h2><div>${toggles().split('</button>')[0]}</button></div></div>
+      <div style="display:flex;gap:20px;align-items:center;flex-wrap:wrap;margin-top:10px">${donut(acc, 150)}<div style="flex:1;min-width:280px">${chart()}</div></div></div>
+      <div class="card"><table><tr><th>Student</th><th>✓ Correct</th><th>◐ Partly</th><th>✗ Incorrect</th><th>Score</th></tr>
+      ${list.map(([p], i) => { const c = { correct: 0, partial: 0, incorrect: 0 }; for (let q = 0; q < N(); q++) { const st = status(q, p); if (c[st] != null) c[st]++; }
+        return `<tr><td>${nm(p, i)}</td><td>${c.correct}</td><td>${c.partial}</td><td>${c.incorrect}</td><td><b>${fmt(scoreOf(p))}</b> / ${fmt(totalMarks())}</td></tr>`; }).join('')}</table></div>
+      <div style="text-align:center;margin-top:6px"><button class="sec" data-act="home">⌂ Home</button><button data-act="restart">↻ Restart</button><button class="sec" data-act="report">View report</button></div>`;
+    if (lastFx !== 'ended') { lastFx = 'ended'; confetti(); }
+    appEl.innerHTML = h;
+    return;
+  }
+  if (studentMode()) {
+    const done = list.filter(([p]) => progressOf(p) === N()).length;
+    h = `<div class="pj"><div class="card" style="margin:0">
+        <div class="row"><h2 style="margin:0">Progress</h2><span class="pill ok">Finished ${done} / ${list.length}</span></div>
+        <table>${list.map(([p], i) => { const pr = progressOf(p), a = accOf(p);
+          return `<tr><td style="width:30%">${nm(p, i)}</td><td><div class="bar"><div style="width:${N() ? pr / N() * 100 : 0}%"></div></div></td><td style="width:70px">${pr}/${N()}</td><td style="width:70px">${a == null ? '–' : a + '%'}</td></tr>`; }).join('') || '<tr><td class="muted">No students yet.</td></tr>'}</table></div>
+      <div class="side" style="text-align:center">${donut(classAcc(), 150)}<div class="muted">Class accuracy so far</div></div></div>
+      <div class="row" style="margin-top:12px"><div>${flowButtons()}${qrBtn()}</div><div>${toggles().split('</button>')[0]}</button></div></div>`;
+    appEl.innerHTML = h;
+    return;
+  }
+  const q = cur(), o = qStats(q);
+  const answered = o.correct + o.partial + o.incorrect;
+  $('pjTitle').textContent = `${meta.title} · Question ${q + 1} of ${N()}`;
+  const side = `<div style="text-align:center"><div class="muted" style="font-size:14px">Answered</div><div style="font-size:40px;font-weight:700;margin:2px 0">${answered} / ${list.length}</div></div>
+    <div class="bar" style="margin:8px 0 12px;height:10px"><div style="height:10px;width:${list.length ? answered / list.length * 100 : 0}%;background:var(--p)"></div></div>` +
+    (display.names
+      ? list.map(([p]) => { const st = status(q, p); const ic = FINAL.includes(st) ? '<span style="color:var(--green)">✓</span>' : st === 'answering' ? '<span style="color:var(--yel)">✎</span>' : '<span class="muted">…</span>';
+          return `<div class="who"><span>${esc(players[p].name)}</span>${ic}</div>`; }).join('')
+      : '<div>' + list.map(([p]) => { const st = status(q, p); const col = FINAL.includes(st) ? 'var(--p)' : st === 'answering' ? 'var(--yel)' : '#E6DCCF';
+          return `<span class="dot" style="background:${col}"></span>`; }).join('') + '</div>');
+  let resp = '';
+  if (ph === 'closed') {
+    const cards = list.map(([p], i) => { const r = rec(q, p); if (!r) return ''; const st = status(q, p);
+      const cls = st === 'correct' ? 'ok' : st === 'partial' ? 'part' : 'bad';
+      const body = display.answers ? r.a.map(x => esc(x || '—')).join(' / ') : '● ● ●';
+      return `<div class="acard ${cls}">${body}${display.names ? `<small>${esc(players[p].name)}</small>` : ''}</div>`; }).join('');
+    resp = `<div class="card" style="margin-top:14px"><div style="display:flex;gap:16px;align-items:center;flex-wrap:wrap">${donut(o.acc)}${statBoxes(o)}</div>
+      <div class="acards">${cards || '<span class="muted">No answers.</span>'}</div></div>`;
+    if (lastFx !== 'closed' + q) { lastFx = 'closed' + q; confetti(); }
+  }
+  h = `<div class="pj"><div><div class="qcard">${qText(q, display.key)}${tiles(q, display.key, ph === 'closed')}</div>${resp}</div><div><div class="side">${side}</div></div></div>
+    <div class="row" style="margin-top:12px"><div>${flowButtons()}${qrBtn()}</div><div>${toggles()}</div></div>`;
+  appEl.innerHTML = h;
+}
+
+function gridVal(p) {
+  if (ui.gcol === 'score') return scoreOf(p);
+  const q = ui.gcol, st = status(q, p);
+  if (!FINAL.includes(st)) return -1;
+  return rec(q, p).score / qMax(q);
+}
+function renderTeacher() {
+  const ph = state.phase, list = plist(), q = cur();
+  const info = ph === 'lobby' ? `Lobby · ${list.length} student(s) joined`
+    : ph === 'ended' ? (meta.hw ? 'Homework closed' : 'Quiz ended')
+    : meta.hw ? `Homework · ${meta.due ? 'due ' + dateStr(meta.due) + ' (11:59 pm HK)' : 'no deadline'}${meta.due && Date.now() > meta.due ? ' · deadline passed' : ''}`
+    : studentMode() ? 'Student-paced · in progress'
+    : `Question ${q + 1} of ${N()} · ${ph === 'open' ? 'answering open' : 'responses shown'}`;
+  let h = `<div class="card"><div class="row"><div><b style="font-size:18px">${esc(meta.title)}</b> <span class="muted">· ${meta.hw ? 'Homework' : studentMode() ? 'Student-paced' : 'Teacher-paced'}${meta.cls ? ' · ' + esc(meta.cls) : ''} · Room ${roomId}</span></div>
+      <div>${meta.hw ? '' : '<button class="sec" data-act="projector">Open projector view ↗</button>'}<button class="sec" data-act="csv">Export CSV</button></div></div>
+    <p style="margin:10px 0 4px">Student link:</p><div class="row"><div class="link" style="flex:1">${esc(joinUrl())}</div><button class="sec" data-act="copy">Copy link</button></div></div>`;
+  h += `<div class="card"><div class="muted">${info}</div>`;
+  if (!studentMode() && q >= 0 && ph !== 'ended') h += `<div class="q" style="margin:6px 0">${qText(q, true)}</div>${tiles(q, true, true)}`;
+  h += `<div class="row"><div>${flowButtons()}</div>${meta.hw ? '' : `<div><span class="muted" style="font-size:13px">Projector:</span> ${toggles()}</div>`}</div></div>`;
+  const kick = p => `<button class="x" data-act="kick" data-arg="${p}" aria-label="Remove ${esc(players[p].name)}" title="Remove">✕</button>`;
+
+  if (!studentMode() && q >= 0 && ph !== 'ended') {
+    const o = qStats(q);
+    const fl = (k, l) => `<button class="tog${ui.filter === k ? ' on' : ''}" data-act="filter" data-arg="${k}">${l}</button>`;
+    const keep = p => { const st = status(q, p); return ui.filter === 'all' || ui.filter === st || (ui.filter === 'none' && (st === 'none' || st === 'answering')); };
+    h += `<div class="card"><div class="row"><h2 style="margin:0">This question</h2><div>${fl('all', 'All ' + list.length)}${fl('correct', 'Correct ' + o.correct)}${fl('partial', 'Partly ' + o.partial)}${fl('incorrect', 'Incorrect ' + o.incorrect)}${fl('none', 'Not yet ' + (o.none + o.answering))}
+      <select id="sortSel"><option value="join"${ui.sort === 'join' ? ' selected' : ''}>Join order</option><option value="acc"${ui.sort === 'acc' ? ' selected' : ''}>Lowest accuracy first</option></select></div></div>
+      <table><tr><th>#</th><th>Name</th><th>Answer</th><th>Accuracy</th><th>Score</th><th></th></tr>
+      ${list.filter(([p]) => keep(p)).map(([p], i) => { const r = rec(q, p), st = status(q, p);
+        const cell = !r ? '<span class="pill wait">not yet</span>' : r.c.map((ok, j) => `<span class="pill ${ok ? 'ok' : (st === 'answering' ? 'part' : 'bad')}">${ok ? '✓' : '✗'} ${esc(r.a[j] || '(empty)')}</span>`).join('') + (r.tries ? `<span class="muted" style="font-size:12px">try ${r.tries}${st === 'answering' ? ' · trying again' : ''}</span>` : '');
+        const a = accOf(p);
+        return `<tr><td>${i + 1}</td><td>${esc(players[p].name)}</td><td>${cell}</td><td>${a == null ? '–' : a + '%'}</td><td><b>${fmt(scoreOf(p))}</b></td><td>${kick(p)}</td></tr>`; }).join('') || '<tr><td colspan="6" class="muted">No students here.</td></tr>'}</table></div>`;
+  } else if (studentMode() && ph !== 'lobby' && ph !== 'ended') {
+    h += `<div class="card"><div class="row"><h2 style="margin:0">Students</h2><select id="sortSel"><option value="join"${ui.sort === 'join' ? ' selected' : ''}>Join order</option><option value="acc"${ui.sort === 'acc' ? ' selected' : ''}>Lowest accuracy first</option></select></div>
+      <table><tr><th>#</th><th>Name</th><th>Progress</th><th>Accuracy</th><th>Score</th><th></th></tr>
+      ${list.map(([p], i) => { const pr = progressOf(p), a = accOf(p);
+        return `<tr><td>${i + 1}</td><td>${esc(players[p].name)}</td><td><div class="row" style="justify-content:flex-start"><div class="bar" style="width:140px"><div style="width:${N() ? pr / N() * 100 : 0}%"></div></div>${pr}/${N()}</div></td><td>${a == null ? '–' : a + '%'}</td><td><b>${fmt(scoreOf(p))}</b></td><td>${kick(p)}</td></tr>`; }).join('') || '<tr><td colspan="6" class="muted">No students yet.</td></tr>'}</table></div>`;
+  } else if (ph === 'lobby') {
+    h += `<div class="card"><h2>Joined</h2><div class="chips">${list.map(([p]) => `<span>${esc(players[p].name)}${kick(p)}</span>`).join('') || '<span class="muted" style="background:none">No students yet.</span>'}</div></div>`;
+  }
+
+  if (ph !== 'lobby') {
+    const cell = (q2, p) => { const st = status(q2, p), r = rec(q2, p);
+      if (st === 'correct') return '<div class="cell ok">✓</div>';
+      if (st === 'partial') return `<div class="cell part">${fmt(r.score)}/${fmt(qMax(q2))}</div>`;
+      if (st === 'incorrect') return '<div class="cell bad">✗</div>';
+      if (st === 'answering') return '<div class="cell wait">✎</div>';
+      return '<span class="muted">–</span>'; };
+    let rows = list;
+    if (ui.gcol !== null && ui.gcol !== undefined) rows = [...list].sort((a, b) => (gridVal(b[0]) - gridVal(a[0])) * ui.gdir || String(players[a[0]].name).localeCompare(String(players[b[0]].name)));
+    const arrow = c => ui.gcol === c ? (ui.gdir === 1 ? ' ▼' : ' ▲') : '';
+    h += `<div class="card"><div class="row"><h2 style="margin:0">Report</h2><span class="muted">${skipList().length ? `Skipped: ${skipList().map(x => 'Q' + (x + 1)).join(', ')} · ` : ''}Class accuracy: ${classAcc() ?? '–'}${classAcc() == null ? '' : '%'}</span></div>
+      ${ph === 'ended' || meta.hw ? `<div style="margin:8px 0">${chart()}</div>` : ''}
+      <p class="muted" style="font-size:13px;margin:4px 0">Click a column heading to sort (first click: highest first).</p>
+      <div class="scroll"><table class="grid"><tr><th>Student</th>${questions.map((_, i) => isSkip(i) ? '' : `<th class="s" data-act="gsort" data-arg="${i}">Q${i + 1}${arrow(i)}</th>`).join('')}<th class="s" data-act="gsort" data-arg="score">Score${arrow('score')}</th><th></th></tr>
+      ${rows.map(([p]) => `<tr><td>${esc(players[p].name)}</td>${questions.map((_, i) => isSkip(i) ? '' : `<td>${cell(i, p)}</td>`).join('')}<td><b>${fmt(scoreOf(p))}</b>/${fmt(totalMarks())}</td><td>${kick(p)}</td></tr>`).join('')}
+      <tr><td class="muted">Accuracy</td>${questions.map((_, i) => { if (isSkip(i)) return ''; const a = qStats(i).acc; return `<td class="muted">${a == null ? '–' : a + '%'}</td>`; }).join('')}<td></td><td></td></tr></table></div></div>`;
+  }
+  appEl.innerHTML = h;
+}
+
+/* ---------- CSV ---------- */
+function exportCsv() {
+  const head = ['Name', 'Total', 'Out of', 'Accuracy %'];
+  for (let q = 0; q < N(); q++) if (!isSkip(q)) head.push(`Q${q + 1} (/${fmt(qMax(q))})`);
+  for (let q = 0; q < N(); q++) if (!isSkip(q)) head.push(`Q${q + 1} answers`);
+  const rows = plist().map(([p, v]) => {
+    const sc = [], ty = [];
+    for (let q = 0; q < N(); q++) { if (isSkip(q)) continue; const r = rec(q, p); sc.push(r ? fmt(r.score) : ''); ty.push(r ? r.a.join(' | ') : ''); }
+    return [v.name, fmt(scoreOf(p)), fmt(totalMarks()), accOf(p) ?? '', ...sc, ...ty];
+  });
+  const csv = '\uFEFF' + [head, ...rows].map(r => r.map(c => '"' + String(c).replace(/"/g, '""') + '"').join(',')).join('\r\n');
+  const d = new Date();
+  const date = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
+  a.download = `${(meta.title || 'Quiz').replace(/[^\w\- ]+/g, '').trim() || 'Quiz'}_${date}.csv`;
+  a.click();
+}
+
+/* ---------- start ---------- */
+async function google() {
+  try { await signInWithPopup(auth, new GoogleAuthProvider()); }
+  catch (e) { if (e.code !== 'auth/popup-closed-by-user') alert('Google sign-in did not work: ' + e.message); }
+}
+$('btnGoogle').onclick = google;
+$('btnGuest').onclick = () => signInAnonymously(auth).catch(e => msg('Sign-in failed: ' + e.message));
+if (VIEW === 'projector') document.body.classList.add('proj'); else $('pjBody').style.padding = '0';
+let booted = false;
+onAuthStateChanged(auth, u => {
+  const id = P.get('room');
+  if (id) {
+    if (!u) { signInAnonymously(auth).catch(e => msg('Sign-in failed: ' + e.message)); return; }
+    if (!booted) { booted = true; uid = u.uid; resume(id); }
+    return;
+  }
+  if (VIEW !== 'teacher') { msg('No room. Open the projector view from the teacher page.'); return; }
+  if (roomId) return;
+  if (!u) { $('login').classList.remove('hidden'); ['pgHome', 'pgLibrary', 'pgReports', 'setup'].forEach(x => $(x).classList.add('hidden')); return; }
+  uid = u.uid;
+  $('login').classList.add('hidden'); $('btnCreate').disabled = false;
+  $('saveBtns').classList.toggle('hidden', !signedIn());
+  syncKind(); formState(); startData(); showPage();
+});
+</script>
+</body>
+</html>
