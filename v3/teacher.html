@@ -100,12 +100,14 @@ th{color:var(--mut);font-weight:500}
 body.proj #side{display:none}
 body.proj #main{padding:0}
 #pjHead{background:var(--p);color:#fff;padding:12px 24px;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px}
-#pjHead b{font-size:20px}
+#pjHead b{font-size:20px;flex:1;min-width:0}
+#pjHead{flex-wrap:nowrap;align-items:flex-start}#pjHead .mus{flex:0 0 auto;margin-left:auto}
 #pjBody{padding:20px 24px}
 .mus{display:flex;flex-wrap:wrap;align-items:center;gap:8px;font-size:13px}
 .mus select{font-size:13px;padding:5px 6px;border-color:rgba(255,255,255,.6)}
 .mus input[type=range]{width:90px;accent-color:#fff}
 .mus button{margin:0;padding:6px 10px;font-size:13px;background:#fff;color:var(--pd)}
+.tmus{display:flex;flex-wrap:wrap;align-items:center;gap:12px;font-size:13px}.tmus select{font-size:13px;padding:5px 6px}.tmus input[type=range]{width:110px;accent-color:var(--pd);vertical-align:middle}
 @media(max-width:900px){.shell{flex-direction:column}#side{width:auto;height:auto;position:static;flex-direction:row;flex-wrap:wrap;flex:0 0 auto}.logo{padding:4px 8px}#side .nav{width:auto}.f4{grid-template-columns:repeat(2,minmax(0,1fr))}.pj{grid-template-columns:1fr}.stats{grid-template-columns:repeat(2,minmax(0,1fr))}#main{padding:16px}}
 </style>
 </head>
@@ -186,6 +188,7 @@ body.proj #main{padding:0}
     <div id="prevOut"></div>
   </div>
 </section>
+<div id="tMus" class="card hidden"></div>
 <div id="pjBody"><div id="app"></div></div>
 <p id="msg" class="err"></p>
 </main>
@@ -592,7 +595,7 @@ function enterRoom(id) {
   ['login', 'pgHome', 'pgLibrary', 'pgReports', 'setup'].forEach(x => $(x).classList.add('hidden'));
   document.querySelectorAll('#side [data-pg]').forEach(a => a.classList.toggle('on', a.dataset.pg === 'reports' && state.phase === 'ended'));
   document.title = meta.title + (VIEW === 'projector' ? ' · Projector' : ' · Teacher');
-  if (VIEW === 'projector') { $('pjHead').classList.remove('hidden'); $('pjTitle').textContent = meta.title; setupMusic(); }
+  if (VIEW === 'projector') { $('pjHead').classList.remove('hidden'); $('pjTitle').textContent = meta.title; setupMusic(); } else setupTeacherMusic();
   onValue(ref(db, `rooms/${id}/state`), s => { state = s.val() || state; render(); musicStage(); });
   onValue(ref(db, `rooms/${id}/display`), s => { display = Object.assign({ names: false, answers: false, key: false }, s.val() || {}); render(); });
   onValue(ref(db, `rooms/${id}/players`), s => { players = s.val() || {}; render(); });
@@ -624,17 +627,30 @@ const TRACKS = {
 };
 let stage = '';
 function setupMusic() {
-  const sel = k => `<label>${k === 'lobby' ? 'Lobby' : 'Questions'} <select id="m_${k}">${TRACKS[k].map(([f, n]) => `<option value="${f}"${store.get('t_' + k, TRACKS[k][0][0]) === f ? ' selected' : ''}>${n}</option>`).join('')}</select></label>`;
-  $('mus').innerHTML = `<button data-tv>Teacher view ↗</button>${sel('lobby')}${sel('quiz')}<label>Vol <input type="range" id="m_vol" min="0" max="1" step="0.05" value="${store.get('vol', '0.6')}" aria-label="Music volume"></label><button id="m_mute"></button><button id="m_play" class="hidden">▶ Start music</button>`;
+  // projector: plays the music; controls live in the teacher view (same browser, synced via localStorage)
+  $('mus').innerHTML = `<button data-tv>Teacher view ↗</button><button id="m_play" class="hidden">▶ Start music</button>`;
   $('mus').querySelector('[data-tv]').onclick = () => openWin('teacher');
-  const bg = $('bgm'); bg.volume = +store.get('vol', '0.6');
-  const muteLabel = () => { $('m_mute').textContent = store.get('mute', '0') === '1' ? '🔇 Unmute' : '🔊 Mute'; bg.muted = store.get('mute', '0') === '1'; };
-  muteLabel();
-  $('m_mute').onclick = () => { store.set('mute', store.get('mute', '0') === '1' ? '0' : '1'); muteLabel(); };
-  $('m_vol').oninput = e => { bg.volume = +e.target.value; store.set('vol', e.target.value); };
-  ['lobby', 'quiz'].forEach(k => { $('m_' + k).onchange = e => { store.set('t_' + k, e.target.value); if (stage === k) { stage = ''; musicStage(); } }; });
+  const bg = $('bgm');
+  const apply = () => { bg.volume = +store.get('vol', '0.6'); bg.muted = store.get('mute', '0') === '1'; };
+  apply();
+  window.addEventListener('storage', e => {
+    if (!e.key || !e.key.startsWith('lq_')) return;
+    apply();
+    if ((e.key === 'lq_t_lobby' && stage === 'lobby') || (e.key === 'lq_t_quiz' && stage === 'quiz')) { const s0 = stage; stage = ''; musicStage(); }
+  });
   $('m_play').onclick = () => { ac(); bg.play().then(() => $('m_play').classList.add('hidden')).catch(() => {}); };
   document.addEventListener('click', () => { ac(); if (stage && bg.paused && bg.src) bg.play().then(() => $('m_play').classList.add('hidden')).catch(() => {}); });
+}
+function setupTeacherMusic() {
+  const box = $('tMus'); if (!box || meta.hw) return;
+  const sel = k => `<label>${k === 'lobby' ? 'Lobby' : 'Questions'} <select id="m_${k}">${TRACKS[k].map(([f, n]) => `<option value="${f}"${store.get('t_' + k, TRACKS[k][0][0]) === f ? ' selected' : ''}>${n}</option>`).join('')}</select></label>`;
+  box.innerHTML = `<div class="row"><b>Projector sound</b><div class="tmus">${sel('lobby')}${sel('quiz')}<label>Volume <input type="range" id="m_vol" min="0" max="1" step="0.05" value="${store.get('vol', '0.6')}"></label><button id="m_mute" class="sec sm"></button></div></div><p class="muted" style="font-size:12px;margin:4px 0 0">Music and the answer pop play on the projector view. Only you see these controls.</p>`;
+  box.classList.remove('hidden');
+  const muteLabel = () => { $('m_mute').textContent = store.get('mute', '0') === '1' ? '🔇 Unmute' : '🔊 Mute'; };
+  muteLabel();
+  $('m_mute').onclick = () => { store.set('mute', store.get('mute', '0') === '1' ? '0' : '1'); muteLabel(); };
+  $('m_vol').oninput = e => store.set('vol', e.target.value);
+  ['lobby', 'quiz'].forEach(k => { $('m_' + k).onchange = e => store.set('t_' + k, e.target.value); });
 }
 function musicStage() {
   if (VIEW !== 'projector') return;
