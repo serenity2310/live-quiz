@@ -598,7 +598,14 @@ function enterRoom(id) {
   if (VIEW === 'projector') { $('pjHead').classList.remove('hidden'); $('pjTitle').textContent = meta.title; setupMusic(); } else setupTeacherMusic();
   onValue(ref(db, `rooms/${id}/state`), s => { state = s.val() || state; render(); musicStage(); });
   onValue(ref(db, `rooms/${id}/display`), s => { display = Object.assign({ names: false, answers: false, key: false }, s.val() || {}); render(); });
-  onValue(ref(db, `rooms/${id}/players`), s => { players = s.val() || {}; render(); });
+  let pCount = -1;
+  onValue(ref(db, `rooms/${id}/players`), s => {
+    players = s.val() || {};
+    const c = Object.keys(players).length;
+    if (VIEW === 'projector' && pCount >= 0 && c > pCount && state.phase !== 'ended') pop();
+    pCount = c;
+    render();
+  });
   onValue(ref(db, `rooms/${id}/answers`), s => {
     answers = s.val() || {};
     let c = 0; Object.values(answers).forEach(q => Object.values(q || {}).forEach(r => { c += r.tries || 1; }));
