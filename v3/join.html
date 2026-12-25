@@ -38,6 +38,24 @@ button:disabled{opacity:.45}
 select.b{font:inherit;font-size:19px;padding:3px 6px;border:0;border-bottom:3px solid var(--pd);background:#FBF0E6;color:var(--pd);font-weight:700;border-radius:6px 6px 0 0;max-width:100%}
 .tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:1fr;gap:10px;margin-top:6px}
 button.tile{max-width:none;margin:0;padding:20px 12px;line-height:1.3;border-radius:14px;font-weight:700}
+.qimg{display:block;max-width:100%;max-height:280px;border-radius:12px;margin:8px 0}
+.qp{font-weight:600;margin:8px 0}
+.pool{display:flex;flex-wrap:wrap;gap:8px;padding:10px;border:2px dashed var(--line);border-radius:12px;min-height:58px;margin:10px 0;background:#fff;align-items:center}
+.dchip{display:inline-block;padding:6px 12px;border-radius:10px;background:#fff;border:2px solid var(--pd);color:var(--pd);font-weight:700;touch-action:none;user-select:none;-webkit-user-select:none;cursor:grab;font-size:18px;line-height:1.3}
+.dchip.sel{background:var(--pd);color:#fff}
+.ghost{position:fixed;pointer-events:none;transform:translate(-50%,-50%);z-index:99;box-shadow:0 6px 18px rgba(0,0,0,.2)}
+.slot{display:inline-block;min-width:90px;min-height:40px;border-bottom:3px solid var(--pd);background:#FBF0E6;border-radius:6px 6px 0 0;padding:2px 6px;vertical-align:middle;line-height:1.5;cursor:pointer;text-align:center}
+.slot.wrong,.ls.wrong,.line.wrong{border-color:var(--red);background:var(--rl)}
+.mrow{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--line2)}.mrow .ml{flex:1;font-weight:600}.mrow .slot{min-width:140px}
+.groups{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.grp{border:2px solid var(--line);border-radius:12px;padding:8px;min-height:120px;background:#FBF7F1;cursor:pointer;display:flex;flex-wrap:wrap;gap:6px;align-content:flex-start}
+.grp h4{margin:0 0 4px;color:var(--pd);width:100%}
+.line{min-height:60px;border:2px solid var(--pd);background:#FBF0E6;border-radius:12px;padding:8px;display:flex;flex-wrap:wrap;gap:6px;align-items:center;cursor:pointer}
+.sw{border-bottom:1px solid var(--line2);padding:10px 0}.sw>div:first-child{font-weight:600;margin-bottom:6px}
+.boxes{display:flex;flex-wrap:wrap;gap:4px}.gap{width:14px}
+.ls{display:inline-flex;min-width:40px;height:46px;border:2px solid var(--line);border-radius:8px;align-items:center;justify-content:center;background:#fff;cursor:pointer}
+.ls .dchip{padding:4px 8px;border:0}
+.sw .pool{margin:8px 0 0}
 .prac{background:var(--yl);color:#6B4A00;border-radius:10px;padding:8px 12px;font-size:15px;font-weight:600;margin-bottom:8px}
 @media(max-width:480px){.tiles{grid-template-columns:1fr}}
 </style>
@@ -158,11 +176,127 @@ const tileSize = s => { const n = String(s).length; return n <= 18 ? 20 : n <= 3
 const blanksOf = q => toArr(questions[q].b);
 const maxTries = (q, i) => blanksOf(q)[i]?.t === 'c' ? 1 : 2;
 
+/* ---------- drag-and-drop / tap question types ---------- */
+const WK = {}, SH = {};
+let pick = null;
+function mix(a) { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+const isX = Q => Q.t === 'match' || Q.t === 'sort' || Q.t === 'unj' || Q.t === 'spell' || !!Q.bank;
+function chips(q) {
+  if (SH[q]) return SH[q];
+  const Q = questions[q], ks = keys[q];
+  let v;
+  if (Q.t === 'match') v = mix(toArr(Q.R).map((x, j) => ({ id: 'c' + j, v: x })));
+  else if (Q.t === 'sort') v = toArr(Q.I).map((x, j) => ({ id: 'c' + j, v: x, i: j }));
+  else if (Q.t === 'unj') { const C = toArr(Q.C); do { v = mix(C.map((x, j) => ({ id: 'c' + j, v: x }))); } while (C.length > 1 && v.map(x => x.v).join(' ') === C.join(' ')); }
+  else if (Q.t === 'spell') v = ks.map((k, i) => { const L = [...k[0].replace(/\s/g, '')]; let m; do { m = mix(L.map((x, j) => ({ id: `w${i}_${j}`, v: x }))); } while (L.length > 1 && m.map(x => x.v).join('') === L.join('')); return m; });
+  else v = mix(toArr(Q.bank).map((x, j) => ({ id: 'c' + j, v: x })));
+  return SH[q] = v;
+}
+const wk = q => WK[q] || (WK[q] = { place: {}, line: [] });
+const dchip = (c, extra = '') => `<span class="dchip${pick === c.id ? ' sel' : ''}" data-chip="${c.id}"${extra}>${esc(c.v)}</span>`;
+const okChip = v => `<span class="chip ok">${esc(v)} ✓</span>`;
+function usedIds(q, r) {
+  const W = wk(q), Q = questions[q], used = new Set(Object.values(W.place).flat());
+  W.line.forEach(id => used.add(id));
+  if (Q.t === 'match' || (!Q.t && Q.bank)) {
+    const all = chips(q);
+    r.c.forEach((ok, i) => { if (!ok) return; const c = all.find(x => !used.has(x.id) && norm(x.v) === norm(r.a[i])); if (c) used.add(c.id); });
+  }
+  if (Q.t === 'sort') chips(q).forEach(c => { if (r.c[c.i]) used.add(c.id); });
+  return used;
+}
+function xHtml(q, r) {
+  const Q = questions[q], W = wk(q), all = chips(q), used = usedIds(q, r);
+  const byId = id => (Q.t === 'spell' ? all.flat() : all).find(c => c.id === id);
+  const wrongCls = i => r.tries && !r.c[i] ? ' wrong' : '';
+  const slot = i => r.c[i] ? okChip(r.a[i]) : `<span class="slot${W.place[i] ? '' : wrongCls(i)}" data-drop="${i}">${W.place[i] ? dchip(byId(W.place[i]), ' data-in="1"') : '&nbsp;'}</span>`;
+  const pool = list => `<div class="pool" data-drop="pool">${list.filter(c => !used.has(c.id)).map(c => dchip(c)).join('') || '<span class="muted">All used ✓</span>'}</div>`;
+  const P = Q.p ? `<div class="qp">${esc(Q.p)}</div>` : '';
+  if (Q.t === 'match') return P + pool(all) + `<div>${toArr(Q.L).map((l, i) => `<div class="mrow"><span class="ml">${esc(l)}</span>${slot(i)}</div>`).join('')}</div>`;
+  if (Q.t === 'sort') {
+    const G = toArr(Q.G);
+    return P + pool(all) + `<div class="groups">${G.map((g, gi) => `<div class="grp" data-drop="g${gi}"><h4>${esc(g)}</h4>${all.map(c => r.c[c.i] && norm(r.a[c.i]) === norm(g) ? okChip(c.v) : W.place[c.i] === c.id && W.grp?.[c.i] === gi ? dchip(c, ' data-in="1"') : '').join(' ')}</div>`).join('')}</div>`
+      + (r.tries ? '<p class="muted">Items in the wrong group have gone back. Try again!</p>' : '');
+  }
+  if (Q.t === 'unj') {
+    if (r.c[0]) return P + okChip(r.a[0]);
+    return P + pool(all) + `<div class="line${r.tries && !W.line.length ? ' wrong' : ''}" data-drop="line">${W.line.map((id, k) => dchip(byId(id), ` data-in="1" data-drop="at${k}"`)).join('') || '<span class="muted">Tap or drag the words here, in order.</span>'}</div>`;
+  }
+  if (Q.t === 'spell') return P + ks(q).map((k, i) => {
+    const clue = esc(toArr(Q.S)[i] || '');
+    if (r.c[i]) return `<div class="sw"><div>${clue}</div>${okChip(r.a[i])}</div>`;
+    let j = 0;
+    const boxes = [...k[0]].map(ch => ch === ' ' ? '<span class="gap"></span>' : (n => `<span class="ls${wrongCls(i) && !W.place[`${i}_${n}`] ? ' wrong' : ''}" data-drop="s${i}_${n}">${W.place[`${i}_${n}`] ? dchip(byId(W.place[`${i}_${n}`]), ' data-in="1"') : ''}</span>`)(j++)).join('');
+    return `<div class="sw"><div>${clue}</div><div class="boxes">${boxes}</div>${pool(all[i])}</div>`;
+  }).join('');
+  return `<div class="qp">Drag or tap the words into the blanks.</div>` + pool(all) + `<div class="q">` + renderTpl(Q.tpl, slot) + '</div>';
+}
+const ks = q => keys[q][0] ? keys[q].map(k => [k[0]]) : [];
+function xVals(q, r) {
+  const Q = questions[q], W = wk(q), all = Q.t === 'spell' ? chips(q).flat() : chips(q), v = id => all.find(c => c.id === id)?.v || '';
+  const out = {};
+  keys[q].forEach((k, i) => {
+    if (r.c[i]) return;
+    if (Q.t === 'sort') out[i] = W.place[i] != null ? toArr(Q.G)[W.grp[i]] : '';
+    else if (Q.t === 'unj') out[i] = W.line.map(v).join(' ');
+    else if (Q.t === 'spell') { let j = 0, miss = false; const s = [...k[0]].map(ch => { if (ch === ' ') return ' '; const id = W.place[`${i}_${j++}`]; if (!id) miss = true; return id ? v(id) : ''; }).join(''); out[i] = miss ? '' : s; }
+    else out[i] = W.place[i] ? v(W.place[i]) : '';
+  });
+  return out;
+}
+function xDrop(q, id, to) {
+  const Q = questions[q], W = wk(q);
+  const unplace = () => { for (const k in W.place) if (W.place[k] === id) { delete W.place[k]; if (W.grp) delete W.grp[k]; } W.line = W.line.filter(x => x !== id); };
+  if (to === 'pool') { unplace(); return; }
+  if (Q.t === 'sort') { if (!to.startsWith('g')) return; const c = chips(q).find(x => x.id === id); unplace(); W.place[c.i] = id; (W.grp || (W.grp = {}))[c.i] = +to.slice(1); return; }
+  if (Q.t === 'unj') { if (to === 'line') { unplace(); W.line.push(id); } else if (to.startsWith('at')) { const k = +to.slice(2); if (W.line[k] === id) return; unplace(); W.line.splice(Math.min(k, W.line.length), 0, id); } return; }
+  if (Q.t === 'spell') {
+    const wi = id.slice(1).split('_')[0];
+    if (to === 'next') { const n = [...keys[q][+wi][0].replace(/\s/g, '')].length; for (let j = 0; j < n; j++) if (!W.place[`${wi}_${j}`]) { unplace(); W.place[`${wi}_${j}`] = id; return; } return; }
+    if (!to.startsWith('s') || to.slice(1).split('_')[0] !== wi) return;
+    unplace(); W.place[to.slice(1)] = id; return;
+  }
+  if (/^\d+$/.test(to)) { unplace(); W.place[to] = id; }
+}
+function wireX(q) {
+  const Q = questions[q];
+  const go = (id, to) => { pick = null; xDrop(q, id, to); render(); };
+  box.querySelectorAll('[data-chip]').forEach(el => {
+    el.onpointerdown = e => {
+      if (e.button > 0) return;
+      e.preventDefault();
+      const st = { x: e.clientX, y: e.clientY, drag: false, g: null };
+      const mv = ev => {
+        if (!st.drag && Math.hypot(ev.clientX - st.x, ev.clientY - st.y) > 8) { st.drag = true; st.g = el.cloneNode(true); st.g.className = 'dchip ghost'; document.body.append(st.g); el.style.opacity = '.35'; }
+        if (st.drag) { st.g.style.left = ev.clientX + 'px'; st.g.style.top = ev.clientY + 'px'; }
+      };
+      const up = ev => {
+        removeEventListener('pointermove', mv); removeEventListener('pointerup', up); removeEventListener('pointercancel', up);
+        if (st.drag) { st.g.remove(); el.style.opacity = ''; const t = document.elementFromPoint(ev.clientX, ev.clientY)?.closest('[data-drop]'); if (t && ev.type === 'pointerup') go(el.dataset.chip, t.dataset.drop); return; }
+        if (ev.type !== 'pointerup') return;
+        const id = el.dataset.chip;
+        if (el.dataset.in) go(id, 'pool');
+        else if (Q.t === 'unj') go(id, 'line');
+        else if (Q.t === 'spell') go(id, 'next');
+        else { pick = pick === id ? null : id; render(); }
+      };
+      addEventListener('pointermove', mv); addEventListener('pointerup', up); addEventListener('pointercancel', up);
+    };
+  });
+  box.querySelectorAll('[data-drop]').forEach(t => t.addEventListener('click', e => {
+    if (e.target.closest('[data-chip]') || !pick) return;
+    go(pick, t.dataset.drop);
+  }));
+}
+
 function showQ(q, { live, timeUp }) {
   const Q = questions[q], B = blanksOf(q), ks = keys[q], n = ks.length;
   const r = recs[q] || { a: Array(n).fill(''), c: Array(n).fill(false), tries: 0, done: false };
   const fin = i => r.done || timeUp || r.tries >= maxTries(q, i);
-  let h = (practice ? '<div class="prac">Practice round · not counted</div>' : '') + `<div class="muted">Question ${q + 1} of ${N()}</div><div class="q">` + renderTpl(Q.tpl, i => {
+  const X = live && isX(Q) && !r.done;
+  let h = (practice ? '<div class="prac">Practice round · not counted</div>' : '') + `<div class="muted">Question ${q + 1} of ${N()}</div>` + (Q.img ? `<img class="qimg" src="${Q.img}" alt="">` : '');
+  if (X) h += xHtml(q, r);
+  else h += `<div class="q">` + renderTpl(Q.tpl, i => {
     if (r.c[i]) return `<span class="chip ok">${esc(r.a[i])} ✓</span>`;
     if (fin(i)) return `<span class="chip bad strike">${esc(r.a[i] || '—')}</span><span class="fix">→ ${esc(ks[i][0])}</span>`;
     if (Q.mc) return '<span class="chip wait">&nbsp;?&nbsp;</span>';
@@ -196,18 +330,19 @@ function showQ(q, { live, timeUp }) {
     x.onkeydown = e => { if (e.key !== 'Enter') return; e.preventDefault(); if (k < inputs.length - 1) inputs[k + 1].focus(); else submit(q); };
   });
   if (inputs[0]) inputs[0].focus();
+  if (X) wireX(q);
   box.querySelectorAll('button.tile').forEach(t => { t.onclick = () => submit(q, { 0: t.dataset.o }); });
-  const sub = document.getElementById('sub'); if (sub) sub.onclick = () => submit(q);
+  const sub = document.getElementById('sub'); if (sub) sub.onclick = () => X ? submit(q, xVals(q, r), true) : submit(q);
   const nx = document.getElementById('nx'); if (nx) nx.onclick = () => { idx = q + 1; render(); window.scrollTo(0, 0); };
 }
 
-async function submit(q, preset) {
+async function submit(q, preset, ask) {
   if (removed) return;
   const ks = keys[q], n = ks.length;
   const r = recs[q] || { a: Array(n).fill(''), c: Array(n).fill(false), tries: 0, done: false };
   const vals = preset || {};
   if (!preset) box.querySelectorAll('input.b, select.b').forEach(x => { vals[+x.dataset.i] = x.value.trim(); });
-  if (!preset && Object.values(vals).some(v => !v) && !confirm('Some blanks are empty. Submit anyway?')) return;
+  if ((!preset || ask) && Object.values(vals).some(v => !v) && !confirm(ask ? "You haven't finished. Submit anyway?" : 'Some blanks are empty. Submit anyway?')) return;
   const open = i => !r.c[i] && r.tries < maxTries(q, i);
   const a = ks.map((_, i) => open(i) ? (vals[i] ?? '') : (r.a[i] ?? ''));
   const c = ks.map((alts, i) => !!r.c[i] || (open(i) && isOk(a[i], alts)));
@@ -225,6 +360,7 @@ async function submit(q, preset) {
     }
   }
   recs[q] = { a, c, tries, done };
+  delete WK[q]; pick = null;
   render();
 }
 

@@ -80,6 +80,33 @@ th{color:var(--mut);font-weight:500}
 .qrov{position:fixed;inset:0;background:rgba(59,47,37,.82);display:flex;align-items:center;justify-content:center;z-index:20}
 .qrbox{background:#fff;border-radius:20px;padding:24px 30px;text-align:center;max-width:94vw}
 .qrbox img{width:min(62vh,80vw);height:auto;image-rendering:pixelated}
+.tabs{display:flex;background:#F1E8DC;border-radius:10px;padding:3px}
+.tab{font:inherit;font-size:14px;font-weight:500;border:0;border-radius:8px;padding:7px 14px;background:transparent;color:var(--mut);cursor:pointer;margin:0}
+.tab.on{background:#fff;color:var(--pd);font-weight:600}
+.ed{display:grid;grid-template-columns:190px minmax(0,1fr) 220px;gap:14px;align-items:start;margin-bottom:10px}
+#edList{display:flex;flex-direction:column;gap:6px;max-height:640px;overflow:auto}
+.eq{font:inherit;text-align:left;background:#fff;border:1px solid var(--line2);border-radius:10px;padding:8px 10px;font-size:13px;cursor:pointer;color:var(--ink);margin:0}
+.eq.on{background:var(--soft);border:1.5px solid var(--p)}.eq.bad{border-color:#DD5566}
+.eq .t{display:flex;justify-content:space-between;color:var(--mut);font-size:12px}.eq .s{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:3px}
+#edMain,#edSet{background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px 16px;min-width:0}
+#edSet label{display:block;font-size:13px;color:var(--mut);margin-bottom:12px}#edSet select,#edSet input{margin-top:4px;display:block}
+.edh{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+.edtool{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:8px}.edtool button{margin:0}
+.ce{border:1.5px solid var(--p);border-radius:12px;padding:12px 14px;font-size:19px;line-height:2.1;min-height:70px;outline:none}
+.ce:empty::before{content:'Type or paste the sentence here, e.g. 3. Judy would not have broken (not / break) the computer.';color:#CFC4B6}
+.chp{display:inline-block;background:var(--soft);border-bottom:3px solid var(--pd);color:var(--pd);font-weight:700;padding:0 8px;border-radius:6px 6px 0 0;cursor:pointer;line-height:1.6;margin:0 2px}
+.chp.c{border-bottom-style:dashed}.chp.sel{outline:2px solid var(--p)}
+.cpanel{border:1px solid var(--line2);border-radius:12px;padding:12px;margin-top:12px;background:#FBF7F1}
+.erow{display:flex;gap:6px;align-items:center;margin-bottom:6px}.erow input[type=text]{flex:1;min-width:0}.erow .x{margin:0;padding:6px 10px}
+.erow .eqs{color:var(--pd);font-weight:700}
+.grpE{border:1px solid var(--line2);border-radius:12px;padding:10px;margin-bottom:8px;background:#FBF7F1}
+.link2{font:inherit;background:none;border:0;color:var(--pd);font-weight:600;cursor:pointer;padding:4px 0;margin:0;font-size:14px}
+.thumb{max-width:100%;max-height:140px;border-radius:10px;display:block;margin:6px 0}
+.aibox{border:1px solid var(--line);border-radius:14px;padding:14px 16px;background:#fff;margin-bottom:8px}.aibox ol{margin:8px 0;padding-left:20px;line-height:1.7;font-size:14px}
+.qimg{display:block;max-width:100%;max-height:260px;border-radius:10px;margin:0 0 8px}
+.chunks{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.chunks span{background:var(--soft);border:1.5px solid var(--p);border-radius:8px;padding:3px 10px;font-size:14px;font-weight:600;color:var(--pd)}
+@media(max-width:1200px){.ed{grid-template-columns:170px minmax(0,1fr)}#edSet{grid-column:1/-1}}
+@media(max-width:700px){.ed{grid-template-columns:1fr}}
 .f4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:6px 0 12px}
 .f4 label{font-size:13px;color:var(--mut)}
 .opt{font-weight:400;color:#A3968A}
@@ -179,9 +206,17 @@ body.proj #main{padding:0}
       <label><input type="radio" name="mode" value="teacher" checked> Teacher-paced: you control when to move on</label><br>
       <label><input type="radio" name="mode" value="student"> Student-paced: students go through the questions at their own pace</label>
     </div>
-    <b>Paste questions</b>
-    <p class="muted" style="margin:4px 0 8px">One question per line · fill-in blank: [answer] or [became|had become] · choices: {yourself|*himself|herself} with * on the correct one · only one { } in a line = MC with big tiles; otherwise { } becomes a dropdown · new line inside a question: // · marks: add ##2 at the end of a line (every blank in it = 2 marks) or inside one blank, e.g. [had gone ##2]</p>
-    <textarea id="src" placeholder="1. She was born [in] 2010.&#10;Incredibly, (10) [at] the age of 31, he [became|had become] the CEO of the company. ##2"></textarea>
+    <div class="row" style="margin:4px 0 8px"><b>Questions <span id="edCnt" class="muted" style="font-weight:400"></span></b>
+      <div class="tabs" role="tablist"><button type="button" class="tab on" role="tab" data-tab="ed">Edit questions</button><button type="button" class="tab" role="tab" data-tab="pa">Paste / AI</button></div></div>
+    <div id="tabEd"><div class="ed"><div id="edList"></div><div id="edMain"></div><div id="edSet"></div></div></div>
+    <div id="tabPa" class="hidden">
+      <div class="aibox"><b>Make questions with AI</b>
+        <ol><li>Press <b>Copy AI prompt</b>.</li><li>Paste it into any AI (Claude, ChatGPT, Gemini), together with your worksheet or answer key.</li><li>Copy the AI's answer and paste it in the box below. The questions also appear in <b>Edit questions</b>, where you can check them and add pictures.</li></ol>
+        <button type="button" id="btnAi">📋 Copy AI prompt</button> <span id="aiMsg" class="muted"></span></div>
+      <details class="muted" style="margin:8px 0"><summary>Format reminder (no need to learn it if you use AI)</summary>
+      <p style="margin:6px 0">One question per line · blank: [answer] or [became|had become] · choices: {yourself|*himself|herself} · only one { } in a line = MC tiles · new line inside a question: // · marks: ##2 · word bank: Bank: at | in | on · Match: then 'word = meaning' lines · Sort: then 'Group: item, item' lines · Unjumble: sentence · Spell: then 'clue = word' lines · a blank line ends a block · Pic: lines link pictures (added in Edit questions)</p></details>
+      <textarea id="src" placeholder="1. She was born [in] 2010.&#10;Incredibly, (10) [at] the age of 31, he [became|had become] the CEO of the company. ##2&#10;&#10;Match:&#10;excited = 感到興奮&#10;exciting = 令人興奮"></textarea>
+    </div>
     <p><label><input type="checkbox" id="cs"> Capital letters must match</label></p>
     <button id="btnPrev" class="sec">Preview</button><span id="saveBtns"><button id="btnSave" class="sec">Save to library</button><button id="btnSaveNew" class="sec hidden">Save as a new copy</button></span><button id="btnCreate" disabled>Create room</button>
     <span id="saveMsg" class="muted"></span>
@@ -237,35 +272,137 @@ const folderOf = e => e.kind === 'private' ? 'priv' : 'lvl:' + (levelOfCls(e.cls
 const folderName = f => f === 'priv' ? 'Other students' : f === 'lvl:None' ? 'No level' : f.slice(4);
 
 /* ---------- parsing and marking ---------- */
-function parse(text) {
-  const qs = [], ks = [], errors = [];
-  text.split(/\r?\n/).forEach((raw, li) => {
+/* ---------- parsing: paste text -> cards -> questions ---------- */
+const splitEq = s => { const i = s.indexOf('='); return [s.slice(0, i).trim(), s.slice(i + 1).trim()]; };
+const plain = s => !/[\[{]/.test(s);
+function parseCards(text) {
+  const cards = []; let bank = null, pic = null, blk = null;
+  String(text || '').split(/\r?\n/).forEach((raw, li) => {
     let line = raw.replace(/\t+/g, ' ').trim();
     if (/^".*"$/.test(line)) line = line.slice(1, -1).replace(/""/g, '"').trim();
-    if (!line) return;
-    let lw = null;
-    line = line.replace(/\s*##\s*(\d+(?:\.\d+)?)\s*$/, (m, n) => { lw = +n; return ''; });
-    const k = [], b = [], w = []; let bad = '';
-    const takeW = s => { let bw = null; s = s.replace(/\s*##\s*(\d+(?:\.\d+)?)\s*/, (m, n) => { bw = +n; return ''; }); return [s, bw]; };
-    const tpl = line.replace(/\[([^\]]*)\]|\{([^}]*)\}/g, (m, fill, choice) => {
-      let bw;
-      if (fill !== undefined) { [fill, bw] = takeW(fill); k.push(fill.split('|').map(s => s.trim()).filter(Boolean)); b.push({ t: 'f' }); }
-      else {
-        [choice, bw] = takeW(choice);
-        const o = choice.split('|').map(s => s.trim()).filter(Boolean);
-        const right = o.filter(x => x.startsWith('*')).map(x => x.slice(1).trim());
-        if (o.length < 2 || !right.length) bad = 'a { } needs at least 2 choices and one marked with *';
-        k.push(right); b.push({ t: 'c', o: o.map(x => x.replace(/^\*/, '').trim()) });
-      }
-      w.push(bw ?? lw ?? 1);
-      return '{{' + (k.length - 1) + '}}';
-    }).replace(/\s*\/\/\s*/g, '\n');
-    if (!k.length) errors.push(`Line ${li + 1}: no [blank] or {choice} found`);
-    else if (bad) errors.push(`Line ${li + 1}: ${bad}`);
-    else if (k.some(a => !a.length)) errors.push(`Line ${li + 1}: empty [ ]`);
-    else { const q = { tpl, n: k.length, b, mc: b.length === 1 && b[0].t === 'c' }; if (w.some(x => x !== 1)) q.w = w; qs.push(q); ks.push(k); }
+    if (!line) { blk = null; return; }
+    const m = line.match(/^(match|sort|unjumble|spell|bank|pic)\s*:\s*(.*)$/i);
+    if (m) {
+      blk = null;
+      const d = m[1].toLowerCase(); let rest = m[2].trim(), w = null;
+      if (d === 'bank') { const o = rest.split('|').map(s => s.trim()).filter(Boolean); bank = o.length ? o : null; return; }
+      if (d === 'pic') { pic = rest || null; return; }
+      rest = rest.replace(/\s*##\s*(\d+(?:\.\d+)?)\s*$/, (x, n) => { w = +n; return ''; });
+      const c = { t: d === 'unjumble' ? 'unj' : d, line: li + 1 };
+      if (w) c.w = w;
+      if (pic) { c.pic = pic; pic = null; }
+      if (d === 'unjumble') c.s = rest;
+      else if (d === 'spell' && rest.includes('=')) { c.p = ''; c.rows = [splitEq(rest)]; blk = c; }
+      else { c.p = rest; c.rows = []; blk = c; }
+      cards.push(c); return;
+    }
+    if (blk && (blk.t === 'match' || blk.t === 'spell') && line.includes('=') && plain(line)) { blk.rows.push(splitEq(line)); return; }
+    if (blk && blk.t === 'sort' && line.includes(':') && plain(line)) { const i = line.indexOf(':'); blk.rows.push([line.slice(0, i).trim(), line.slice(i + 1).split(',').map(s => s.trim()).filter(Boolean)]); return; }
+    blk = null;
+    const c = { t: 'fill', line: li + 1, src: line };
+    if (bank) c.bank = bank.slice();
+    if (pic) { c.pic = pic; pic = null; }
+    cards.push(c);
   });
+  return cards;
+}
+function tokenise(line) {
+  let lw = null;
+  line = String(line || '').replace(/\s*##\s*(\d+(?:\.\d+)?)\s*$/, (m, n) => { lw = +n; return ''; });
+  const k = [], b = [], w = []; let bad = '';
+  const takeW = s => { let bw = null; s = s.replace(/\s*##\s*(\d+(?:\.\d+)?)\s*/, (m, n) => { bw = +n; return ''; }); return [s, bw]; };
+  const tpl = line.replace(/\[([^\]]*)\]|\{([^}]*)\}/g, (m, fill, choice) => {
+    let bw;
+    if (fill !== undefined) { [fill, bw] = takeW(fill); k.push(fill.split('|').map(s => s.trim()).filter(Boolean)); b.push({ t: 'f' }); }
+    else {
+      [choice, bw] = takeW(choice);
+      const o = choice.split('|').map(s => s.trim()).filter(Boolean);
+      const right = o.filter(x => x.startsWith('*')).map(x => x.slice(1).trim());
+      if (o.length < 2 || !right.length) bad = 'a { } needs at least 2 choices and one marked with *';
+      k.push(right); b.push({ t: 'c', o: o.map(x => x.replace(/^\*/, '').trim()) });
+    }
+    w.push(bw ?? lw ?? 1);
+    return '{{' + (k.length - 1) + '}}';
+  }).replace(/\s*\/\/\s*/g, '\n');
+  return { tpl, k, b, w, bad };
+}
+function seeded(arr, seedStr) {
+  let h = 2166136261; for (const ch of seedStr) h = Math.imul(h ^ ch.charCodeAt(0), 16777619);
+  const a = arr.slice();
+  for (let i = a.length - 1; i > 0; i--) { h = Math.imul(h ^ (h >>> 13), 1274126177) >>> 0; const j = h % (i + 1); [a[i], a[j]] = [a[j], a[i]]; }
+  return a;
+}
+const DEF_P = { match: 'Match the pairs.', sort: 'Sort the items into the groups.', unj: 'Put the words in the correct order.', spell: 'Spell the words.' };
+const unjChunks = s => (s.includes('/') ? s.split('/') : s.split(/\s+/)).map(x => x.trim()).filter(Boolean);
+function cardToQ(c, pics) {
+  const L = `Line ${c.line || '?'}: `, W = c.w || 1;
+  let q, k;
+  if (c.t === 'fill') {
+    const t = tokenise(c.src);
+    if (!t.k.length) return { err: L + 'no [blank] or {choice} found' };
+    if (t.bad) return { err: L + t.bad };
+    if (t.k.some(a => !a.length)) return { err: L + 'empty [ ]' };
+    q = { tpl: t.tpl, b: t.b, mc: t.b.length === 1 && t.b[0].t === 'c' }; k = t.k;
+    if (t.w.some(x => x !== 1)) q.w = t.w;
+    if (c.bank && c.bank.length && !q.mc && t.b.some(x => x.t === 'f')) {
+      const bk = c.bank.slice();
+      k.forEach((a, i) => { if (t.b[i].t === 'f' && !a.some(x => bk.some(y => norm(y) === norm(x)))) bk.push(a[0]); });
+      q.bank = bk;
+    }
+  } else if (c.t === 'match' || c.t === 'spell') {
+    const rows = c.rows || [];
+    if (c.t === 'match' && rows.length < 2) return { err: L + 'Match up needs at least 2 pairs (word = match)' };
+    if (!rows.length) return { err: L + 'Spell the word needs at least 1 word (clue = word)' };
+    const bad = rows.findIndex(r => !r[0] || !r[1]);
+    if (bad >= 0) return { err: L + `row ${bad + 1} is not complete` };
+    if (c.t === 'spell' && rows.some(r => r[1].replace(/\s/g, '').length < 2)) return { err: L + 'each word needs at least 2 letters' };
+    const p = c.p || DEF_P[c.t];
+    q = { t: c.t, p, tpl: p + '\n' + rows.map((r, i) => `${r[0]} → {{${i}}}`).join('\n') };
+    if (c.t === 'match') { q.L = rows.map(r => r[0]); q.R = rows.map(r => r[1]); } else q.S = rows.map(r => r[0]);
+    k = rows.map(r => [r[1]]);
+  } else if (c.t === 'sort') {
+    const rows = (c.rows || []).filter(r => r[0]);
+    if (rows.length < 2) return { err: L + 'Group sort needs at least 2 groups (Group: item, item)' };
+    let items = []; rows.forEach(([g, its]) => its.forEach(x => items.push([x, g])));
+    if (items.length < 2) return { err: L + 'Group sort needs at least 2 items' };
+    items = seeded(items, items.map(x => x[0]).join('|'));
+    const p = c.p || DEF_P.sort;
+    q = { t: 'sort', p, G: rows.map(r => r[0]), I: items.map(x => x[0]), tpl: p + '\nGroups: ' + rows.map(r => r[0]).join(' / ') + '\n' + items.map((x, i) => `${x[0]} → {{${i}}}`).join('\n') };
+    k = items.map(x => [x[1]]);
+  } else if (c.t === 'unj') {
+    const ch = unjChunks(c.s || '');
+    if (ch.length < 2) return { err: L + 'Unjumble needs a sentence with at least 2 words' };
+    let mix = seeded(ch, ch.join('|')); if (mix.join(' ') === ch.join(' ')) mix = mix.slice(1).concat(mix[0]);
+    q = { t: 'unj', p: DEF_P.unj, C: ch, tpl: DEF_P.unj + '\n' + mix.join('  /  ') + '\n{{0}}' };
+    k = [[ch.join(' ')]];
+  } else return { err: L + 'unknown question type' };
+  q.n = k.length;
+  if (!q.b) q.b = k.map(() => ({ t: 'f' }));
+  if (c.t !== 'fill' && W !== 1) q.w = k.map(() => W);
+  if (c.pic && pics && pics[c.pic]) q.img = pics[c.pic];
+  return { q, k };
+}
+function parse(text, pics) {
+  const qs = [], ks = [], errors = [];
+  parseCards(text).forEach(c => { const r = cardToQ(c, pics); if (r.err) errors.push(r.err); else { qs.push(r.q); ks.push(r.k); } });
   return { qs, ks, errors };
+}
+function serialize(cs) {
+  const out = []; let bank = null;
+  for (const c of cs) {
+    if (c.t === 'fill') { const bs = c.bank && c.bank.length ? c.bank.join(' | ') : null; if (bs !== bank) { out.push('Bank: ' + (bs || '')); bank = bs; } }
+    if (c.pic) out.push('Pic: ' + c.pic);
+    const w = c.w && c.w !== 1 ? ' ##' + c.w : '';
+    if (c.t === 'fill') out.push(c.src || '');
+    else if (c.t === 'unj') out.push('Unjumble: ' + (c.s || '') + w);
+    else {
+      out.push({ match: 'Match:', sort: 'Sort:', spell: 'Spell:' }[c.t] + (c.p ? ' ' + c.p : '') + w);
+      (c.rows || []).forEach(r => out.push(c.t === 'sort' ? `${r[0]}: ${(r[1] || []).join(', ')}` : `${r[0]} = ${r[1]}`));
+      out.push('');
+    }
+  }
+  while (out.length && out[out.length - 1] === '') out.pop();
+  return out.join('\n');
 }
 const renderTpl = (tpl, fn) => tpl.split(/\{\{(\d+)\}\}/).map((p, i) => i % 2 ? fn(+p) : esc(p)).join('');
 function norm(s) {
@@ -428,7 +565,7 @@ document.addEventListener('click', async ev => {
     if (!confirm(`Delete “${e.title}” from your library? This can't be undone.`)) return;
     try { await remove(ref(db, `banks/${uid}/${id}`)); if (editingId === id) { editingId = ''; formState(); } } catch (err) { alert('Could not delete: ' + err.message); }
   } else if (act === 'start' || act === 'assign') {
-    const r = parse(e.src || '');
+    const r = parse(e.src || '', e.pics);
     if (r.errors.length || !r.qs.length) { alert('This quiz has problems. Press “Edit” to check the preview.'); return; }
     if (act === 'start') pickClass(e, cls => createRoom(e.title || 'Quiz', !!e.cs, e.mode === 'student' ? 'student' : 'teacher', r, { qid: id, cls }));
     else assignDialog(id, e, r);
@@ -474,17 +611,305 @@ function assignDialog(id, e, r) {
   };
 }
 
+/* ---------- visual question editor ---------- */
+let cards = [], selC = 0, formPics = {}, edTab = 'ed', chipData = [], selChip = -1;
+const KIND = { fill: 'Fill in the blanks', mc: 'Multiple choice', match: 'Match up', sort: 'Group sort', unj: 'Unjumble', spell: 'Spell the word' };
+const isMcSrc = s => { const t = tokenise(s); return t.b.length === 1 && t.b[0].t === 'c'; };
+const kindOf = c => c.t === 'fill' ? (c.ui || (isMcSrc(c.src) ? 'mc' : 'fill')) : c.t;
+const marksOf = r => r.q ? r.k.reduce((s, _, j) => s + (r.q.w ? r.q.w[j] : 1), 0) : 0;
+function snip(c) {
+  if (c.t === 'fill') return (c.src || '').replace(/\[([^\]|#]*)[^\]]*\]/g, '[$1]').replace(/\{[^}]*\}/g, '{…}').replace(/##\d+/g, '') || '(empty)';
+  if (c.t === 'unj') return c.s || '(empty)';
+  return (c.rows || []).map(r => c.t === 'sort' ? r[0] : r[0] + ' = ' + r[1]).join(' · ') || '(empty)';
+}
+function countText(r) {
+  const nb = r.ks.reduce((s, k) => s + k.length, 0), nm = r.qs.reduce((s, q, qi) => s + r.ks[qi].reduce((t, _, i) => t + (q.w ? q.w[i] : 1), 0), 0);
+  return `${r.qs.length} question(s) · ${nb} blank(s)${nm !== nb ? ' · ' + fmt(nm) + ' marks' : ''}`;
+}
+function edCount() { const r = parse($('src').value, formPics); $('edCnt').textContent = '· ' + countText(r) + (r.errors.length ? ` · ⚠ ${r.errors.length} to fix` : ''); }
+function syncSrc() { $('src').value = serialize(cards); edCount(); renderEdList(); }
+function loadCards() { cards = parseCards($('src').value); if (selC >= cards.length) selC = Math.max(0, cards.length - 1); renderEditor(); edCount(); }
+function setTab(t) {
+  edTab = t;
+  document.querySelectorAll('.tab').forEach(b => b.classList.toggle('on', b.dataset.tab === t));
+  $('tabEd').classList.toggle('hidden', t !== 'ed'); $('tabPa').classList.toggle('hidden', t !== 'pa');
+  if (t === 'ed') loadCards();
+}
+document.querySelectorAll('.tab').forEach(b => b.onclick = () => setTab(b.dataset.tab));
+$('src').addEventListener('input', edCount);
+function renderEdList() {
+  $('edList').innerHTML = cards.map((c, i) => { const r = cardToQ(c, formPics);
+    return `<button type="button" class="eq${i === selC ? ' on' : ''}${r.err ? ' bad' : ''}" data-eq="${i}" title="${esc(r.err || '')}"><div class="t"><span>Q${i + 1} · ${KIND[kindOf(c)]}</span><span>${r.err ? '⚠' : fmt(marksOf(r)) + 'm'}</span></div><div class="s">${c.pic ? '🖼 ' : ''}${esc(snip(c))}</div></button>`; }).join('')
+    + `<button type="button" class="sec sm" id="edAdd" style="margin:4px 0 0">+ Add question</button>`;
+}
+$('edList').addEventListener('click', e => {
+  if (e.target.closest('#edAdd')) { cards.splice(selC + 1, 0, { t: 'fill', src: '', ui: 'fill' }); selC = cards.length === 1 ? 0 : selC + 1; syncSrc(); renderEditor(); return; }
+  const b = e.target.closest('[data-eq]'); if (b) { selC = +b.dataset.eq; renderEditor(); }
+});
+function renderEditor() {
+  renderEdList();
+  const c = cards[selC];
+  if (!c) { $('edMain').innerHTML = '<p class="muted">No questions yet. Press <b>+ Add question</b>, or use the <b>Paste / AI</b> tab.</p>'; $('edSet').innerHTML = ''; return; }
+  const k = kindOf(c), r = cardToQ(c, formPics);
+  let h = `<div class="edh"><b>Question ${selC + 1} · ${KIND[k]}</b><span><button type="button" class="plain sm" data-ca="up" aria-label="Move up">↑</button><button type="button" class="plain sm" data-ca="down" aria-label="Move down">↓</button><button type="button" class="plain sm" data-ca="dup">Copy</button><button type="button" class="warn sm" data-ca="del" aria-label="Delete">✕</button></span></div>`;
+  if (k === 'fill') h += `<div class="edtool"><button type="button" class="sm" data-mk="f">Make blank</button><button type="button" class="sec sm" data-mk="c">Make dropdown</button><span class="muted" style="font-size:13px">Select words (or double-click a word), then press a button. Click a blank to edit it.</span></div><div id="ce" class="ce" contenteditable="true" spellcheck="false"></div><div id="cpanel"></div>`;
+  else if (k === 'mc') h += mcHtml(c);
+  else if (k === 'unj') h += `<label class="muted">Correct sentence</label><input type="text" id="unjS" value="${esc(c.s || '')}" placeholder="She told me that she would visit her grandmother the following week."><p class="muted" style="font-size:13px">The words are mixed up for students. To keep words together, use / e.g. She told me / that / she would visit / her grandmother.</p><div class="chunks">${unjChunks(c.s || '').map(x => `<span>${esc(x)}</span>`).join('')}</div>`;
+  else h += rowsHtml(c);
+  h += `<p id="edErr" class="err">${r.err ? '⚠ ' + esc(r.err.replace(/^Line \S+: /, '')) : ''}</p>`;
+  $('edMain').innerHTML = h;
+  $('edSet').innerHTML = setHtml(c, k);
+  if (k === 'fill') buildCe(c);
+}
+const edErr = () => { const r = cardToQ(cards[selC], formPics), el = $('edErr'); if (el) el.textContent = r.err ? '⚠ ' + r.err.replace(/^Line \S+: /, '') : ''; };
+const changed = () => { syncSrc(); edErr(); };
+
+/* fill-in: contenteditable sentence with blank chips */
+const chipLabel = d => d.t === 'f' ? esc(d.alts[0] || '?') + (d.alts.length > 1 ? ` <small>+${d.alts.length - 1}</small>` : '') : esc(d.ok.join(' / ') || '?') + ' ▾';
+const chipHtml = i => `<span class="chp${chipData[i].t === 'c' ? ' c' : ''}" contenteditable="false" data-ci="${i}">${chipLabel(chipData[i])}</span>`;
+const chipTok = d => { const w = d.w && d.w !== 1 ? ' ##' + d.w : ''; return d.t === 'f' ? `[${d.alts.join('|')}${w}]` : `{${d.o.map(x => d.ok.includes(x) ? '*' + x : x).join('|')}${w}}`; };
+function buildCe(c) {
+  const t = tokenise(c.src || '');
+  chipData = t.b.map((x, i) => x.t === 'f' ? { t: 'f', alts: t.k[i].slice(), w: t.w[i] } : { t: 'c', o: x.o.slice(), ok: t.k[i].slice(), w: t.w[i] });
+  const ce = $('ce');
+  ce.innerHTML = t.tpl.split(/\{\{(\d+)\}\}/).map((p, i) => i % 2 ? chipHtml(+p) : esc(p).replace(/\n/g, '<br>')).join('');
+  selChip = -1;
+  ce.oninput = () => { c.src = ceText(ce); changed(); };
+  ce.ondblclick = e => { if (!e.target.closest('[data-ci]')) setTimeout(() => makeChip('f', true), 0); };
+  ce.onclick = e => { const x = e.target.closest('[data-ci]'); if (x) openChip(+x.dataset.ci); };
+  ce.onpaste = e => { e.preventDefault(); document.execCommand('insertText', false, (e.clipboardData.getData('text/plain') || '').replace(/\s*\n\s*/g, ' ')); };
+}
+function ceText(el) {
+  let s = '';
+  const walk = n => { for (const x of n.childNodes) {
+    if (x.nodeType === 3) s += x.nodeValue;
+    else if (x.dataset && x.dataset.ci != null) s += chipTok(chipData[+x.dataset.ci]);
+    else if (x.nodeName === 'BR') s += '\n';
+    else { if (/^(DIV|P)$/.test(x.nodeName) && s && !s.endsWith('\n')) s += '\n'; walk(x); }
+  } };
+  walk(el);
+  return s.replace(/\u00a0/g, ' ').split('\n').map(t => t.replace(/[ ]+/g, ' ').trim()).filter(Boolean).join(' // ');
+}
+function makeChip(kind, quiet) {
+  const ce = $('ce'), sel = getSelection(); if (!ce || !sel.rangeCount) return;
+  const r = sel.getRangeAt(0);
+  if (!ce.contains(r.commonAncestorContainer)) { if (!quiet) alert('Select some words in the sentence first.'); return; }
+  let t = r.toString();
+  if (!t.trim()) { if (!quiet) alert('Select some words in the sentence first.'); return; }
+  if (r.cloneContents().querySelector && r.cloneContents().querySelector('[data-ci]')) { alert('Your selection includes a blank. Select only plain words.'); return; }
+  const lead = /^\s/.test(t), trail = /\s$/.test(t); t = t.trim();
+  chipData.push(kind === 'f' ? { t: 'f', alts: [t], w: 1 } : { t: 'c', o: [t], ok: [t], w: 1 });
+  const i = chipData.length - 1, tmp = document.createElement('span');
+  tmp.innerHTML = (lead ? ' ' : '') + chipHtml(i) + (trail ? ' ' : '');
+  r.deleteContents();
+  const frag = document.createDocumentFragment(); while (tmp.firstChild) frag.append(tmp.firstChild);
+  r.insertNode(frag); sel.removeAllRanges();
+  cards[selC].src = ceText(ce); changed(); openChip(i);
+}
+function refreshChip(i) { const el = $('ce').querySelector(`[data-ci="${i}"]`); if (el) { el.className = 'chp' + (chipData[i].t === 'c' ? ' c' : '') + ' sel'; el.innerHTML = chipLabel(chipData[i]); } cards[selC].src = ceText($('ce')); changed(); }
+const wSel = (id, v) => `<select id="${id}" style="width:auto">${[1, 2, 3, 4, 5].map(n => `<option${+v === n ? ' selected' : ''}>${n}</option>`).join('')}</select>`;
+function openChip(i) {
+  selChip = i; const d = chipData[i];
+  $('ce').querySelectorAll('[data-ci]').forEach(x => x.classList.toggle('sel', +x.dataset.ci === i));
+  let h = '';
+  if (d.t === 'f') h = `<b>Blank · accepted answers</b><div style="margin-top:8px">${d.alts.map((a, j) => `<div class="erow"><input type="text" data-alt="${j}" value="${esc(a)}"><button type="button" class="plain x" data-altx="${j}" aria-label="Remove answer">✕</button></div>`).join('')}</div><button type="button" class="link2" data-cp="addalt">+ Add alternate answer</button>`;
+  else h = `<b>Dropdown · tick the correct option(s)</b><div style="margin-top:8px">${d.o.map((o, j) => `<div class="erow"><input type="checkbox" data-ok="${j}"${d.ok.includes(o) ? ' checked' : ''} aria-label="Correct"><input type="text" data-opt="${j}" value="${esc(o)}"><button type="button" class="plain x" data-optx="${j}" aria-label="Remove option">✕</button></div>`).join('')}</div><button type="button" class="link2" data-cp="addopt">+ Add option</button>`;
+  h += `<div class="row" style="margin-top:10px;justify-content:flex-start;gap:8px"><span class="muted" style="font-size:13px">Marks ${wSel('cpW', d.w)}</span><button type="button" class="plain sm" data-cp="swap">${d.t === 'f' ? 'Change to dropdown' : 'Change to typed blank'}</button><button type="button" class="plain sm" data-cp="unblank">Remove blank</button></div>`;
+  if (d.t === 'c' && chipData.length === 1) h += '<p class="muted" style="font-size:13px">Only one dropdown in this question: students see it as big MC tiles.</p>';
+  const p = $('cpanel'); p.className = 'cpanel'; p.innerHTML = h;
+  p.oninput = e => { const x = e.target;
+    if (x.dataset.alt != null) d.alts[+x.dataset.alt] = x.value.trim();
+    else if (x.dataset.opt != null) { const j = +x.dataset.opt, old = d.o[j]; d.o[j] = x.value.trim(); d.ok = d.ok.map(v => v === old ? d.o[j] : v); }
+    else return;
+    refreshChip(i); };
+  p.onchange = e => { const x = e.target;
+    if (x.id === 'cpW') { d.w = +x.value; refreshChip(i); }
+    else if (x.dataset.ok != null) { const v = d.o[+x.dataset.ok]; d.ok = x.checked ? [...new Set(d.ok.concat(v))] : d.ok.filter(y => y !== v); refreshChip(i); } };
+  p.onclick = e => { const x = e.target.closest('button'); if (!x) return;
+    if (x.dataset.altx != null) { if (d.alts.length > 1) d.alts.splice(+x.dataset.altx, 1); }
+    else if (x.dataset.optx != null) { const v = d.o.splice(+x.dataset.optx, 1)[0]; d.ok = d.ok.filter(y => y !== v); }
+    else if (x.dataset.cp === 'addalt') d.alts.push('');
+    else if (x.dataset.cp === 'addopt') d.o.push('');
+    else if (x.dataset.cp === 'swap') { if (d.t === 'f') Object.assign(d, { t: 'c', o: d.alts.filter(Boolean), ok: [d.alts[0]] }); else Object.assign(d, { t: 'f', alts: d.ok.length ? d.ok.slice() : [d.o[0] || ''] }); delete (d.t === 'f' ? d : {}).o; }
+    else if (x.dataset.cp === 'unblank') { const el = $('ce').querySelector(`[data-ci="${i}"]`); if (el) el.replaceWith(document.createTextNode(d.t === 'f' ? d.alts[0] : (d.ok[0] || d.o[0] || ''))); cards[selC].src = ceText($('ce')); changed(); $('cpanel').innerHTML = ''; $('cpanel').className = ''; return; }
+    else return;
+    refreshChip(i); openChip(i); if (x.dataset.cp === 'addalt' || x.dataset.cp === 'addopt') { const ins = p.querySelectorAll('input[type=text]'); ins[ins.length - 1].focus(); } };
+}
+
+/* multiple choice */
+function mcModel(c) {
+  const t = tokenise(c.src || '');
+  if (!(t.b.length === 1 && t.b[0].t === 'c')) {
+    let first = true, ans = '';
+    const stem = t.tpl.replace(/\{\{(\d+)\}\}/g, (m, n) => { if (first) { first = false; ans = t.k[+n][0] || ''; return '___'; } return t.k[+n][0] || ''; });
+    const o = t.b[0]?.t === 'c' ? t.b[0].o : [ans, '', ''].filter((x, i) => i || x);
+    return { stem, o: o.length >= 2 ? o : o.concat(['', '']).slice(0, 3), ok: t.b[0]?.t === 'c' ? t.k[0] : (ans ? [ans] : []), w: t.w[0] || 1 };
+  }
+  const stem = /\n\{\{0\}\}\s*$/.test(t.tpl) ? t.tpl.replace(/\n\{\{0\}\}\s*$/, '') : t.tpl.replace('{{0}}', '___');
+  return { stem, o: t.b[0].o, ok: t.k[0], w: t.w[0] || 1 };
+}
+function mcSrc(m) {
+  const tok = chipTok({ t: 'c', o: m.o.map(x => x.trim()).filter(Boolean), ok: m.ok, w: m.w });
+  const stem = m.stem.split('\n').map(x => x.trim()).filter(Boolean).join(' // ');
+  return stem.includes('___') ? stem.replace('___', tok) : (stem ? stem + ' // ' : '') + tok;
+}
+function mcHtml(c) {
+  const m = c._mc = mcModel(c);
+  return `<label class="muted">Question</label><textarea id="mcStem" style="min-height:70px;font-family:inherit;font-size:17px">${esc(m.stem)}</textarea>
+    <p class="muted" style="font-size:13px">Put ___ where the answer goes, or leave it out to show the options under the question.</p>
+    <b>Options · tick the correct one(s)</b><div id="mcOpts" style="margin-top:8px">${m.o.map((o, j) => `<div class="erow"><span style="width:14px;height:14px;border-radius:4px;background:${TILE[j % TILE.length]};flex:0 0 14px"></span><input type="checkbox" data-mok="${j}"${m.ok.includes(o) && o ? ' checked' : ''} aria-label="Correct"><input type="text" data-mo="${j}" value="${esc(o)}"><button type="button" class="plain x" data-mox="${j}" aria-label="Remove option">✕</button></div>`).join('')}</div>
+    <button type="button" class="link2" data-ma="1">+ Add option</button>`;
+}
+function mcSync() { const c = cards[selC]; c.src = mcSrc(c._mc); changed(); }
+
+/* match / sort / spell rows */
+function rowsHtml(c) {
+  const rows = c.rows || (c.rows = []);
+  let h = `<label class="muted">Instructions <span class="opt">(optional)</span></label><input type="text" id="rP" value="${esc(c.p || '')}" placeholder="${esc(DEF_P[c.t])}" style="margin-bottom:12px">`;
+  if (c.t === 'sort') h += rows.map((r, i) => `<div class="grpE"><div class="erow"><input type="text" data-gn="${i}" value="${esc(r[0])}" placeholder="Group name" style="font-weight:600"><button type="button" class="plain x" data-rx="${i}" aria-label="Remove group">✕</button></div><input type="text" data-gi="${i}" value="${esc((r[1] || []).join(', '))}" placeholder="Items, separated by commas: cheap, tall, fast"></div>`).join('') + '<button type="button" class="link2" data-radd="1">+ Add a group</button>';
+  else h += rows.map((r, i) => `<div class="erow"><input type="text" data-ra="${i}" value="${esc(r[0])}" placeholder="${c.t === 'match' ? 'Word' : 'Clue, e.g. 觀眾 (n.)'}"><span class="eqs">${c.t === 'match' ? '=' : '→'}</span><input type="text" data-rb="${i}" value="${esc(r[1])}" placeholder="${c.t === 'match' ? 'Match' : 'Answer'}"><button type="button" class="plain x" data-rx="${i}" aria-label="Remove row">✕</button></div>`).join('') + `<button type="button" class="link2" data-radd="1">+ Add ${c.t === 'match' ? 'a pair' : 'a word'}</button>`;
+  return h;
+}
+$('edMain').addEventListener('input', e => {
+  const c = cards[selC], x = e.target; if (!c) return;
+  if (x.id === 'unjS') { c.s = x.value; changed(); x.parentElement.querySelector('.chunks').innerHTML = unjChunks(c.s).map(v => `<span>${esc(v)}</span>`).join(''); }
+  else if (x.id === 'rP') { c.p = x.value.trim(); changed(); }
+  else if (x.dataset.ra != null) { c.rows[+x.dataset.ra][0] = x.value.replace(/=/g, '').trim(); changed(); }
+  else if (x.dataset.rb != null) { c.rows[+x.dataset.rb][1] = x.value.trim(); changed(); }
+  else if (x.dataset.gn != null) { c.rows[+x.dataset.gn][0] = x.value.replace(/:/g, '').trim(); changed(); }
+  else if (x.dataset.gi != null) { c.rows[+x.dataset.gi][1] = x.value.split(',').map(s => s.trim()).filter(Boolean); changed(); }
+  else if (x.id === 'mcStem') { c._mc.stem = x.value; mcSync(); }
+  else if (x.dataset.mo != null) { const j = +x.dataset.mo, old = c._mc.o[j]; c._mc.o[j] = x.value; c._mc.ok = c._mc.ok.map(v => v === old ? x.value.trim() : v); mcSync(); }
+});
+$('edMain').addEventListener('change', e => {
+  const c = cards[selC], x = e.target;
+  if (x.dataset.mok != null) { const v = c._mc.o[+x.dataset.mok].trim(); c._mc.ok = x.checked ? [...new Set(c._mc.ok.concat(v))] : c._mc.ok.filter(y => y !== v); mcSync(); }
+});
+$('edMain').addEventListener('click', e => {
+  const c = cards[selC], b = e.target.closest('button'); if (!c || !b) return;
+  if (b.dataset.mk) return makeChip(b.dataset.mk);
+  if (b.dataset.ca) {
+    const a = b.dataset.ca;
+    if (a === 'up' && selC > 0) { [cards[selC - 1], cards[selC]] = [cards[selC], cards[selC - 1]]; selC--; }
+    else if (a === 'down' && selC < cards.length - 1) { [cards[selC + 1], cards[selC]] = [cards[selC], cards[selC + 1]]; selC++; }
+    else if (a === 'dup') { const cp = JSON.parse(JSON.stringify(c)); delete cp._mc; cards.splice(selC + 1, 0, cp); selC++; }
+    else if (a === 'del') { if (!confirm(`Delete question ${selC + 1}?`)) return; cards.splice(selC, 1); selC = Math.max(0, Math.min(selC, cards.length - 1)); }
+    syncSrc(); renderEditor(); return;
+  }
+  if (b.dataset.radd) { c.rows.push(c.t === 'sort' ? ['', []] : ['', '']); syncSrc(); renderEditor(); const ins = $('edMain').querySelectorAll(c.t === 'sort' ? '[data-gn]' : '[data-ra]'); ins[ins.length - 1].focus(); return; }
+  if (b.dataset.rx != null) { c.rows.splice(+b.dataset.rx, 1); syncSrc(); renderEditor(); return; }
+  if (b.dataset.ma) { c._mc.o.push(''); mcSync(); renderEditor(); const ins = $('edMain').querySelectorAll('[data-mo]'); ins[ins.length - 1].focus(); return; }
+  if (b.dataset.mox != null) { const v = c._mc.o.splice(+b.dataset.mox, 1)[0]; c._mc.ok = c._mc.ok.filter(y => y !== v.trim()); mcSync(); renderEditor(); }
+});
+
+/* settings column */
+function setHtml(c, k) {
+  let h = `<label>Question type<select id="edType">${Object.entries(KIND).map(([v, l]) => `<option value="${v}"${v === k ? ' selected' : ''}>${l}</option>`).join('')}</select></label>`;
+  if (k === 'fill') h += `<label>Word bank <span class="opt">(optional)</span><input type="text" id="edBank" value="${esc((c.bank || []).join(' | '))}" placeholder="at | in | on"></label><p class="muted" style="font-size:12px;margin:-6px 0 12px">Students drag words into the blanks instead of typing. Separate words with | . The answers are added for you; add a few wrong words too.</p>
+    <label>Marks for every blank<select id="edWall"><option value="">Keep as set</option>${[1, 2, 3, 4, 5].map(n => `<option>${n}</option>`).join('')}</select></label>`;
+  else if (k === 'mc') h += `<label>Marks${wSel('edMcW', c._mc ? c._mc.w : 1)}</label>`;
+  else h += `<label>Marks for each ${k === 'unj' ? 'sentence' : k === 'sort' ? 'item' : k === 'match' ? 'pair' : 'word'}${wSel('edW', c.w || 1)}</label>`;
+  h += '<div style="font-size:13px;color:var(--mut)">Picture</div>';
+  h += c.pic && formPics[c.pic] ? `<img class="thumb" src="${formPics[c.pic]}" alt="Question picture"><button type="button" class="plain sm" id="edPicX">Remove picture</button>` : `<button type="button" class="sec sm" id="edPic">+ Picture</button>`;
+  h += '<input type="file" id="edFile" accept="image/*" hidden>';
+  h += k === 'fill' || k === 'mc' ? '<p class="muted" style="font-size:12px;margin-top:12px">Marking ignores capital letters (unless you tick the box below) and treats ’ and \' the same.</p>' : k === 'spell' ? '<p class="muted" style="font-size:12px;margin-top:12px">Students get only the letters of the answer, mixed up.</p>' : '';
+  return h;
+}
+$('edSet').addEventListener('change', async e => {
+  const c = cards[selC], x = e.target; if (!c) return;
+  if (x.id === 'edType') {
+    const to = x.value, from = kindOf(c);
+    if (to === from) return;
+    if ((to === 'fill' && from === 'mc') || (to === 'mc' && from === 'fill')) {
+      if (to === 'mc') { c.src = mcSrc(mcModel(c)); c.ui = 'mc'; } else c.ui = 'fill';
+    } else {
+      const empty = snip(c) === '(empty)';
+      if (!empty && !confirm('Change the question type? What you typed in this question will be cleared.')) { x.value = from; return; }
+      const keep = { line: c.line, pic: c.pic };
+      Object.keys(c).forEach(key => delete c[key]); Object.assign(c, keep);
+      if (!c.pic) delete c.pic;
+      if (to === 'fill' || to === 'mc') Object.assign(c, { t: 'fill', src: '', ui: to });
+      else if (to === 'unj') Object.assign(c, { t: 'unj', s: '' });
+      else Object.assign(c, { t: to, p: '', rows: to === 'sort' ? [['', []], ['', []]] : to === 'match' ? [['', ''], ['', ''], ['', '']] : [['', '']] });
+    }
+    syncSrc(); renderEditor(); return;
+  }
+  if (x.id === 'edW') { c.w = +x.value; if (c.w === 1) delete c.w; changed(); }
+  else if (x.id === 'edMcW') { c._mc.w = +x.value; mcSync(); }
+  else if (x.id === 'edWall' && x.value) { chipData.forEach(d => { d.w = +x.value; }); c.src = ceText($('ce')); changed(); renderEditor(); }
+  else if (x.id === 'edFile' && x.files[0]) {
+    try { const id = 'p' + Date.now().toString(36); formPics[id] = await shrinkImage(x.files[0]); c.pic = id; syncSrc(); renderEditor(); }
+    catch (err) { alert('Could not read that picture. Please try a JPG or PNG file.'); }
+  }
+});
+$('edSet').addEventListener('input', e => { const c = cards[selC]; if (e.target.id === 'edBank') { const v = e.target.value; const o = (v.includes('|') ? v.split('|') : v.split(',')).map(s => s.trim()).filter(Boolean); if (o.length) c.bank = o; else delete c.bank; changed(); } });
+$('edSet').addEventListener('click', e => {
+  const c = cards[selC];
+  if (e.target.id === 'edPic') $('edFile').click();
+  if (e.target.id === 'edPicX') { delete c.pic; syncSrc(); renderEditor(); }
+});
+async function shrinkImage(file) {
+  const img = await createImageBitmap(file);
+  const s = Math.min(1, 900 / Math.max(img.width, img.height));
+  const cv = document.createElement('canvas'); cv.width = Math.round(img.width * s); cv.height = Math.round(img.height * s);
+  const g = cv.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, cv.width, cv.height); g.drawImage(img, 0, 0, cv.width, cv.height);
+  return cv.toDataURL('image/jpeg', 0.75);
+}
+const usedPics = () => { const o = {}; parseCards($('src').value).forEach(c => { if (c.pic && formPics[c.pic]) o[c.pic] = formPics[c.pic]; }); return o; };
+
+/* AI prompt */
+const AI_PROMPT = `Convert my English exercise into the paste format of my Live Quiz platform. Reply with ONE plain-text code block only, then a short list of anything you were unsure about or any wrong options you wrote yourself.
+
+FORMAT
+- One question per line. A blank line separates questions.
+- Typed blank: [answer]. Several accepted answers: [answer 1|answer 2].
+- Choices: {wrong|*correct|wrong}, with * on the correct option(s).
+  - A line with only ONE { } = multiple choice with big tiles. Put the { } at the gap (never '___' plus a { } at the end).
+  - Two or more blanks/choices in one line = blanks or dropdowns inside the sentence.
+- New line inside the same question: //
+- Marks: add ##2 at the end of a line (every answer in it = 2 marks), or inside one blank, e.g. [had gone ##2]. Default = 1 mark.
+- Word bank (students drag words instead of typing): a line "Bank: word | word | word" before the questions it is for. "Bank:" on its own line ends it.
+- Match up:
+Match: instructions (optional)
+word = meaning
+word = meaning
+- Group sort:
+Sort: instructions (optional)
+Group name: item, item, item
+Group name: item, item
+- Unjumble (one sentence per line; the platform mixes up the words). Use / only to keep words together:
+Unjumble: She told me / that / she would visit / her grandmother.
+- Spell the word (students put the letters in order):
+Spell: instructions (optional)
+clue = word
+
+RULES
+- Blanks from the same sentence stay on one line; different sentences go on different lines.
+- Keep the original question numbers where they appear, e.g. "I (2) [had had] (have) a long day." or "3. She {is|*was} at home."
+- Keep the word hints in brackets, e.g. (walk), (not / suppose).
+- Accept every alternative answer shown in the key. Short forms: accept them only when the blank can hold them without the subject, e.g. [will not|won't]; do not add 'll, 'd, 've or 'm forms. Capital letters and apostrophe styles do not need separate versions.
+- Keep options in their original order. If you must write wrong options yourself, put them in alphabetical order and make sure each one is clearly wrong.
+- Leave out teaching notes, Chinese notes, students' names, highlights and grammar labels from the key.
+
+Here is my exercise:
+`;
+$('btnAi').onclick = async () => {
+  try { await navigator.clipboard.writeText(AI_PROMPT); $('aiMsg').textContent = 'Copied ✓ Now paste it into your AI.'; }
+  catch { openModal(`<h2>Copy this prompt</h2><textarea style="min-height:300px">${esc(AI_PROMPT)}</textarea><button class="tog" data-close>Close</button>`); }
+  setTimeout(() => { $('aiMsg').textContent = ''; }, 4000);
+};
+
 /* ---------- create form ---------- */
 function showPreview() {
-  const r = parse($('src').value);
+  const r = parse($('src').value, formPics);
   let h = '';
   if (r.errors.length) h += '<p class="err">' + r.errors.map(esc).join('<br>') + '</p>';
   const nb = r.ks.reduce((s, k) => s + k.length, 0), nm = r.qs.reduce((s, q, qi) => s + r.ks[qi].reduce((t, _, i) => t + (q.w ? q.w[i] : 1), 0), 0);
-  h += `<p class="muted">${r.qs.length} question(s) · ${nb} blank(s)${nm !== nb ? ' · ' + fmt(nm) + ' marks' : ''}</p>`;
+  h += `<p class="muted">${countText(r)}</p>`;
   h += r.qs.map((q, qi) => `<div style="border-top:1px solid var(--line2);padding-top:6px"><span class="muted">Q${qi + 1}</span><div class="q" style="font-size:17px">` +
     renderTpl(q.tpl, i => (q.b[i].t === 'c'
       ? `<span class="blank" style="font-weight:500">${q.b[i].o.map(o => r.ks[qi][i].includes(o) ? `<b style="color:var(--green)">${esc(o)}</b>` : esc(o)).join(' / ')}</span>`
-      : `<span class="blank">${esc(r.ks[qi][i].join(' / '))}</span>`) + (q.w && q.w[i] !== 1 ? `<sup class="muted">${q.w[i]}m</sup>` : '')) + (q.mc ? ' <span class="pill wait">MC</span>' : '') + '</div></div>').join('');
+      : `<span class="blank">${esc(r.ks[qi][i].join(' / '))}</span>`) + (q.w && q.w[i] !== 1 ? `<sup class="muted">${q.w[i]}m</sup>` : '')) + (q.mc ? ' <span class="pill wait">MC</span>' : q.t ? ` <span class="pill wait">${KIND[q.t]}</span>` : '') + (q.bank ? `<div class="muted" style="font-size:14px">Word bank: ${q.bank.map(esc).join(' · ')}</div>` : '') + (q.img ? `<img class="thumb" src="${q.img}" alt="">` : '') + '</div></div>').join('');
   $('prevOut').innerHTML = h;
   return r;
 }
@@ -518,7 +943,8 @@ function fillForm(id) {
   $('title').value = e.title || ''; titleTouched = !!e.title && e.title !== autoTitle(e);
   document.querySelector(`input[name=mode][value=${e.mode === 'student' ? 'student' : 'teacher'}]`).checked = true;
   $('src').value = e.src || ''; $('cs').checked = !!e.cs;
-  syncKind(); formState(); showPreview();
+  formPics = { ...(e.pics || {}) }; selC = 0;
+  syncKind(); formState(); showPreview(); setTab('ed');
 }
 function formState() {
   $('formHead').textContent = editingId ? 'Editing: ' + ($('title').value || 'quiz') : 'New quiz';
@@ -529,7 +955,7 @@ function formState() {
 $('btnClear').onclick = () => {
   editingId = ''; titleTouched = false;
   ['cls', 'book', 'page', 'topicC', 'stu', 'lvl', 'topicP', 'title', 'src'].forEach(i => $(i).value = '');
-  $('cs').checked = false; $('prevOut').innerHTML = ''; formState();
+  $('cs').checked = false; $('prevOut').innerHTML = ''; formPics = {}; selC = 0; formState(); setTab('ed');
 };
 const newId = () => 'q' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 async function saveBank(asNew) {
@@ -542,6 +968,7 @@ async function saveBank(asNew) {
   const id = (!asNew && editingId) || newId();
   const e = { ...t, title: $('title').value.trim() || autoTitle(t), src: $('src').value, cs: $('cs').checked,
     mode: document.querySelector('input[name=mode]:checked').value, n: r.qs.length, updated: serverTimestamp() };
+  const pics = usedPics(); if (Object.keys(pics).length) e.pics = pics;
   try {
     await set(ref(db, `banks/${uid}/${id}`), e);
     editingId = id; formState();
@@ -790,8 +1217,8 @@ function statBoxes(o) {
     <div class="stat" style="background:#C6BEB4;color:#3B2F25"><b>${o.none + o.answering}</b>No answer</div></div>`;
 }
 function qText(q, withKey) {
-  const B = toArr(questions[q].b);
-  return renderTpl(questions[q].tpl, i => {
+  const B = toArr(questions[q].b), Q = questions[q];
+  return (Q.img ? `<img class="qimg" src="${Q.img}" alt="">` : '') + (Q.bank ? `<div class="muted" style="font-size:.7em;line-height:1.5;margin-bottom:6px">Word bank: ${toArr(Q.bank).map(esc).join(' · ')}</div>` : '') + renderTpl(questions[q].tpl, i => {
     if (questions[q].mc) return `<span class="blank">&nbsp;</span>`;
     if (withKey) return `<span class="blank" style="color:var(--green);border-color:var(--green)">${esc(keys[q][i].join(' / '))}</span>`;
     if (B[i]?.t === 'c') return `<span class="blank" style="color:var(--mut);font-weight:500">${esc(toArr(B[i].o).join(' / '))}</span>`;
@@ -1040,6 +1467,7 @@ $('btnGoogle').onclick = google;
 $('btnGuest').onclick = () => signInAnonymously(auth).catch(e => msg('Sign-in failed: ' + e.message));
 if (VIEW === 'projector') { document.body.classList.add('proj'); window.name = 'lq_projector'; } else { $('pjBody').style.padding = '0'; window.name = 'lq_teacher'; }
 let booted = false;
+setTab('ed');
 onAuthStateChanged(auth, u => {
   const id = P.get('room');
   if (id) {
