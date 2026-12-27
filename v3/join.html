@@ -181,7 +181,9 @@ const maxTries = (q, i) => blanksOf(q)[i]?.t === 'c' ? 1 : 2;
 
 /* ---------- drag-and-drop / tap question types ---------- */
 const WK = {}, SH = {};
-let pick = null;
+let pick = null, ghost = { t: 0, x: 0, y: 0 };
+const armGhost = e => { ghost = { t: Date.now(), x: e.clientX, y: e.clientY }; };
+document.addEventListener('click', e => { if (Date.now() - ghost.t < 700 && Math.hypot(e.clientX - ghost.x, e.clientY - ghost.y) < 25) { e.stopPropagation(); e.preventDefault(); } }, true);
 function mix(a) { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
 const isX = Q => Q.t === 'match' || Q.t === 'sort' || Q.t === 'unj' || Q.t === 'spell' || !!Q.bank;
 function chips(q) {
@@ -252,7 +254,7 @@ function xDrop(q, id, to) {
   const unplace = () => { for (const k in W.place) if (W.place[k] === id) { delete W.place[k]; if (W.grp) delete W.grp[k]; } W.line = W.line.filter(x => x !== id); };
   if (to === 'pool') { unplace(); return; }
   if (Q.t === 'sort') { if (!to.startsWith('g')) return; const c = chips(q).find(x => x.id === id); unplace(); W.place[c.i] = id; (W.grp || (W.grp = {}))[c.i] = +to.slice(1); return; }
-  if (Q.t === 'unj') { if (to === 'line') { unplace(); W.line.push(id); } else if (to.startsWith('at')) { const k = +to.slice(2); if (W.line[k] === id) return; unplace(); W.line.splice(Math.min(k, W.line.length), 0, id); } return; }
+  if (Q.t === 'unj') { if (to === 'line') { unplace(); W.line.push(id); } else if (to.startsWith('at')) { let k = +to.slice(2); const was = W.line.indexOf(id); if (was === k || was === k - 1 && was >= 0) return; if (was >= 0 && was < k) k--; unplace(); W.line.splice(Math.min(k, W.line.length), 0, id); } return; }
   if (Q.t === 'spell') {
     const wi = id.slice(1).split('_')[0];
     if (to === 'next') { const n = [...keys[q][+wi][0].replace(/\s/g, '')].length; for (let j = 0; j < n; j++) if (!W.place[`${wi}_${j}`]) { unplace(); W.place[`${wi}_${j}`] = id; return; } return; }
@@ -275,9 +277,13 @@ function wireX(q) {
       };
       const up = ev => {
         removeEventListener('pointermove', mv); removeEventListener('pointerup', up); removeEventListener('pointercancel', up);
-        if (st.drag) { st.g.remove(); el.style.opacity = ''; const t = document.elementFromPoint(ev.clientX, ev.clientY)?.closest('[data-drop]'); if (t && ev.type === 'pointerup') go(el.dataset.chip, t.dataset.drop); return; }
+        if (st.drag) { st.g.remove(); el.style.opacity = ''; armGhost(ev); const t = document.elementFromPoint(ev.clientX, ev.clientY)?.closest('[data-drop]');
+          if (t && ev.type === 'pointerup') { let to = t.dataset.drop; if (to.startsWith('at')) { const rc = t.getBoundingClientRect(); if (ev.clientX > rc.left + rc.width / 2) to = 'at' + (+to.slice(2) + 1); } go(el.dataset.chip, to); }
+          return; }
         if (ev.type !== 'pointerup') return;
+        armGhost(ev);
         const id = el.dataset.chip;
+        if (pick && pick !== id) { const t = el.closest('[data-drop]') || el.parentElement.closest('[data-drop]'); if (t) { go(pick, t.dataset.drop); return; } }
         if (el.dataset.in) go(id, 'pool');
         else if (Q.t === 'unj') go(id, 'line');
         else if (Q.t === 'spell') go(id, 'next');
@@ -292,6 +298,10 @@ function wireX(q) {
   }));
 }
 
+function onTap(el, fn) {
+  el.addEventListener('pointerup', e => { if (e.pointerType === 'mouse' || el.disabled) return; armGhost(e); fn(); });
+  el.addEventListener('click', fn);
+}
 function showQ(q, { live, timeUp }) {
   const Q = questions[q], B = blanksOf(q), ks = keys[q], n = ks.length;
   const r = recs[q] || { a: Array(n).fill(''), c: Array(n).fill(false), tries: 0, done: false };
@@ -335,8 +345,8 @@ function showQ(q, { live, timeUp }) {
   if (inputs[0]) inputs[0].focus();
   if (X) wireX(q);
   box.querySelectorAll('button.tile').forEach(t => { t.onclick = () => submit(q, { 0: t.dataset.o }); });
-  const sub = document.getElementById('sub'); if (sub) sub.onclick = () => X ? submit(q, xVals(q, r), true) : submit(q);
-  const nx = document.getElementById('nx'); if (nx) nx.onclick = () => { idx = q + 1; render(); window.scrollTo(0, 0); };
+  const sub = document.getElementById('sub'); if (sub) onTap(sub, () => X ? submit(q, xVals(q, r), true) : submit(q));
+  const nx = document.getElementById('nx'); if (nx) onTap(nx, () => { idx = q + 1; render(); window.scrollTo(0, 0); });
 }
 
 async function submit(q, preset, ask) {

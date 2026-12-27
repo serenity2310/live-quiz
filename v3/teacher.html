@@ -92,7 +92,7 @@ th{color:var(--mut);font-weight:500}
 .eq.on{background:var(--soft);border:1.5px solid var(--p)}.eq.bad{border-color:#DD5566}
 .eq .t{display:flex;justify-content:space-between;color:var(--mut);font-size:12px}.eq .s{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:3px}
 #edMain,#edSet{background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px 16px;min-width:0}
-#edSet label{display:block;font-size:13px;color:var(--mut);margin-bottom:12px}#edSet select,#edSet input{margin-top:4px;display:block}
+#edSet label{display:block;font-size:13px;color:var(--mut);margin-bottom:12px}#edSet select,#edSet input{margin-top:4px;display:block}#edSet input[hidden]{display:none}
 .edh{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px}
 .edtool{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:8px}.edtool button{margin:0}
 .ce{border:1.5px solid var(--p);border-radius:12px;padding:12px 14px;font-size:19px;line-height:2.1;min-height:70px;outline:none}
@@ -1307,11 +1307,13 @@ function liveStats(q) {
   o.acc = o.max ? Math.round(o.pts / o.max * 100) : null;
   return o;
 }
+const partLabel = (q, j) => { const Q = questions[q], L = Q.t === 'match' ? Q.L : Q.t === 'sort' ? Q.I : Q.t === 'spell' ? Q.S : null; return L ? esc(toArr(L)[j]) + ': ' : ''; };
 function respBlock(q, list) {
   const o = liveStats(q);
   const cards = list.map(([p]) => { const r = rec(q, p); if (!r) return ''; const mx = qMax(q);
     const cls = r.score === mx ? 'ok' : r.score > 0 ? 'part' : 'bad';
-    const body = display.answers ? r.a.map(x => esc(x || '—')).join(' / ') : '● ● ●';
+    const Q = questions[q], nOk = r.c.filter(Boolean).length;
+    const body = !display.answers ? '● ● ●' : (Q.t === 'match' || Q.t === 'sort') ? `<b>${nOk} / ${r.c.length} correct</b><br>${r.c.map(ok => ok ? '✓' : '✗').join(' ')}` : r.a.map(x => esc(x || '—')).join(' / ');
     return `<div class="acard ${cls}">${body}${display.names ? `<small>${esc(players[p].name)}</small>` : ''}</div>`; }).join('');
   return `<div class="card" style="margin-top:14px"><div style="display:flex;gap:16px;align-items:center;flex-wrap:wrap">${donut(o.acc)}${statBoxes(o)}</div>
     <div class="acards">${cards || '<span class="muted">No answers yet.</span>'}</div></div>`;
@@ -1410,7 +1412,7 @@ function renderTeacher() {
       <select id="sortSel"><option value="join"${ui.sort === 'join' ? ' selected' : ''}>Join order</option><option value="acc"${ui.sort === 'acc' ? ' selected' : ''}>Lowest accuracy first</option></select></div></div>
       <table><tr><th>#</th><th>Name</th><th>Answer</th><th>Accuracy</th><th>Score</th><th></th></tr>
       ${list.filter(([p]) => keep(p)).map(([p], i) => { const r = rec(q, p), st = status(q, p);
-        const cell = !r ? '<span class="pill wait">not yet</span>' : r.c.map((ok, j) => `<span class="pill ${ok ? 'ok' : (st === 'answering' ? 'part' : 'bad')}">${ok ? '✓' : '✗'} ${esc(r.a[j] || '(empty)')}</span>`).join('') + (r.tries ? `<span class="muted" style="font-size:12px">try ${r.tries}${st === 'answering' ? ' · trying again' : ''}</span>` : '');
+        const cell = !r ? '<span class="pill wait">not yet</span>' : r.c.map((ok, j) => `<span class="pill ${ok ? 'ok' : (st === 'answering' ? 'part' : 'bad')}">${ok ? '✓' : '✗'} ${partLabel(q, j)}${esc(r.a[j] || '(empty)')}</span>`).join('') + (r.tries ? `<span class="muted" style="font-size:12px">try ${r.tries}${st === 'answering' ? ' · trying again' : ''}</span>` : '');
         const a = accOf(p);
         return `<tr><td>${i + 1}</td><td>${esc(players[p].name)}</td><td>${cell}</td><td>${a == null ? '–' : a + '%'}</td><td><b>${fmt(scoreOf(p))}</b></td><td>${kick(p)}</td></tr>`; }).join('') || '<tr><td colspan="6" class="muted">No students here.</td></tr>'}</table></div>`;
   } else if (studentMode() && ph !== 'lobby' && ph !== 'ended') {
