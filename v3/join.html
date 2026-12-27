@@ -190,11 +190,12 @@ function chips(q) {
   if (SH[q]) return SH[q];
   const Q = questions[q], ks = keys[q];
   let v;
-  if (Q.t === 'match') v = mix(toArr(Q.R).map((x, j) => ({ id: 'c' + j, v: x })));
+  const differ = (src, fn) => { let m, n = 0; do { m = fn(); n++; } while (n < 20 && src.length > 1 && m.map(x => x.v).join('\u0001') === src.join('\u0001')); return m; };
+  if (Q.t === 'match') v = differ(toArr(Q.R), () => mix(toArr(Q.R).map((x, j) => ({ id: 'c' + j, v: x }))));
   else if (Q.t === 'sort') v = toArr(Q.I).map((x, j) => ({ id: 'c' + j, v: x, i: j }));
   else if (Q.t === 'unj') { const C = toArr(Q.C); do { v = mix(C.map((x, j) => ({ id: 'c' + j, v: x }))); } while (C.length > 1 && v.map(x => x.v).join(' ') === C.join(' ')); }
   else if (Q.t === 'spell') v = ks.map((k, i) => { const L = [...k[0].replace(/\s/g, '')]; let m; do { m = mix(L.map((x, j) => ({ id: `w${i}_${j}`, v: x }))); } while (L.length > 1 && m.map(x => x.v).join('') === L.join('')); return m; });
-  else v = mix(toArr(Q.bank).map((x, j) => ({ id: 'c' + j, v: x })));
+  else { const ans = ks.map(k => k[0]); v = differ(ans, () => mix(toArr(Q.bank).map((x, j) => ({ id: 'c' + j, v: x })))); if (v.length > ans.length) { let n = 0; while (n++ < 20 && v.slice(0, ans.length).map(x => x.v).join('\u0001') === ans.join('\u0001')) v = mix(v); } }
   return SH[q] = v;
 }
 const wk = q => WK[q] || (WK[q] = { place: {}, line: [] });

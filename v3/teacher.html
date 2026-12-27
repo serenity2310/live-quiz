@@ -16,7 +16,7 @@ body{margin:0;font-family:Lexend,Arial,"Microsoft JhengHei",sans-serif;backgroun
 a{color:var(--pd)}
 .shell{display:flex;min-height:100vh}
 #side{width:230px;flex:0 0 230px;background:#fff;border-right:1px solid var(--line);padding:18px 12px;display:flex;flex-direction:column;gap:4px;position:sticky;top:0;height:100vh}
-.logo{display:flex;align-items:center;gap:10px;padding:4px 8px 16px;font-weight:700;font-size:19px}
+.logo{display:flex;align-items:center;gap:10px;padding:4px 8px 16px;font-weight:700;font-size:19px;color:var(--ink);text-decoration:none;border-radius:10px}.logo:hover{background:var(--soft)}
 .logo span{width:36px;height:36px;border-radius:10px;background:var(--p);color:#fff;display:flex;align-items:center;justify-content:center;font-size:16px}
 .nav{display:flex;align-items:center;gap:12px;padding:11px 12px;border-radius:10px;color:var(--ink);text-decoration:none;font-size:15px;cursor:pointer;background:none;border:0;width:100%;text-align:left;margin:0;font-weight:500}
 .nav:hover{background:var(--line2)}
@@ -138,13 +138,14 @@ body.proj #main{padding:0}
 .mus input[type=range]{width:90px;accent-color:#fff}
 .mus button{margin:0;padding:6px 10px;font-size:13px;background:#fff;color:var(--pd)}
 .tmus{display:flex;flex-wrap:wrap;align-items:center;gap:12px;font-size:13px}.tmus select{font-size:13px;padding:5px 6px}.tmus input[type=range]{width:110px;accent-color:var(--pd);vertical-align:middle}
-@media(max-width:900px){.shell{flex-direction:column}#side{width:auto;height:auto;position:static;flex-direction:row;flex-wrap:wrap;flex:0 0 auto}.logo{padding:4px 8px}#side .nav{width:auto}.f4{grid-template-columns:repeat(2,minmax(0,1fr))}.pj{grid-template-columns:1fr}.stats{grid-template-columns:repeat(2,minmax(0,1fr))}#main{padding:16px}}
+@media(max-width:900px){.shell{flex-direction:column}#side{width:auto;height:auto;position:static;flex-direction:row;flex-wrap:wrap;flex:0 0 auto;align-items:center;padding:5px 12px;gap:2px}.logo{padding:3px 8px;font-size:16px;gap:8px}.logo img{width:26px;height:26px}#side .nav{width:auto;padding:5px 10px;font-size:14px;gap:6px}#side .nav svg{width:16px;height:16px}#side .create{margin:0 6px 0 2px;padding:5px 12px}.acts{white-space:normal;min-width:150px}.acts button{margin:2px}.f4{grid-template-columns:repeat(2,minmax(0,1fr))}.pj{grid-template-columns:1fr}.stats{grid-template-columns:repeat(2,minmax(0,1fr))}#main{padding:16px}}
+@media(max-width:560px){#pgLibrary th:nth-child(3),#pgLibrary th:nth-child(4),#libRows td:nth-child(3),#libRows td:nth-child(4),#homeRecent td:nth-child(3),#homeRecent td:nth-child(4){display:none}}
 </style>
 </head>
 <body>
 <div class="shell">
 <nav id="side" aria-label="Main">
-  <div class="logo"><img src="favicon.svg?v=2" width="36" height="36" alt="">Live Quiz</div>
+  <a class="logo" href="#home" title="Home"><img src="favicon.svg?v=2" width="36" height="36" alt="">Live Quiz</a>
   <a class="nav create" href="#create">+ Create</a>
   <a class="nav" href="#home" data-pg="home"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 11l9-8 9 8v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/></svg>Home</a>
   <a class="nav" href="#library" data-pg="library"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 5h16M4 12h16M4 19h16"/></svg>Library</a>
