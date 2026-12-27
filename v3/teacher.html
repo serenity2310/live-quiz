@@ -652,6 +652,7 @@ $('edList').addEventListener('click', e => {
 function renderEditor() {
   renderEdList();
   const c = cards[selC];
+  $('edSet').classList.toggle('hidden', !c);
   if (!c) { $('edMain').innerHTML = '<p class="muted">No questions yet. Press <b>+ Add question</b>, or use the <b>Paste / AI</b> tab.</p>'; $('edSet').innerHTML = ''; return; }
   const k = kindOf(c), r = cardToQ(c, formPics);
   let h = `<div class="edh"><b>Question ${selC + 1} · ${KIND[k]}</b><span><button type="button" class="plain sm" data-ca="up" aria-label="Move up">↑</button><button type="button" class="plain sm" data-ca="down" aria-label="Move down">↓</button><button type="button" class="plain sm" data-ca="dup">Copy</button><button type="button" class="warn sm" data-ca="del" aria-label="Delete">✕</button></span></div>`;
