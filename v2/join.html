@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Live Quiz</title>
+<link rel="icon" type="image/svg+xml" href="favicon.svg">
+<link rel="icon" type="image/png" sizes="180x180" href="favicon.png">
+<link rel="apple-touch-icon" href="favicon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@500;700&display=swap" rel="stylesheet">
+<style>
+:root{--p:#46178F;--bg:#F7F5FB;--line:#DCD3EC;--ink:#26215C;--mut:#6E6A86;--blue:#1368CE;--green:#26890C;--gl:#E3F4DC;--gd:#1B5E09;--yel:#D89E00;--yb:#FAC775;--yl:#FDF1D6;--yd:#412402;--red:#DD5566;--rl:#FBE3E8;--rd:#8A2333}
+*{box-sizing:border-box}
+body{margin:0;font-family:Montserrat,Arial,"Microsoft JhengHei",sans-serif;background:var(--bg);color:var(--ink);font-size:18px}
+header{background:var(--p);color:#fff;padding:12px 18px;display:flex;justify-content:space-between;align-items:center;gap:10px}
+main{max-width:820px;margin:0 auto;padding:16px}
+.card{background:#fff;border:1px solid var(--line);border-radius:16px;padding:22px}
+.big{font-size:26px;font-weight:700;margin:8px 0}
+.muted{color:var(--mut);font-size:15px}
+.q{font-size:22px;line-height:2.4;white-space:pre-wrap;margin:12px 0}
+input.name{font:inherit;font-size:20px;padding:10px;width:100%;max-width:360px;border:2px solid var(--line);border-radius:10px}
+input.b{font:inherit;font-size:20px;padding:2px 8px;width:7ch;min-width:6ch;border:0;border-bottom:3px solid var(--blue);background:#EEF4FC;color:var(--blue);font-weight:700;outline:none;border-radius:6px 6px 0 0}
+input.b:focus{background:#DCE9FA}
+input.b.wrong{border-bottom-color:var(--yel);background:var(--yl);color:#6B4A00}
+button{font:inherit;font-size:19px;font-weight:700;padding:12px 26px;border:0;border-radius:12px;background:var(--p);color:#fff;cursor:pointer;margin-top:12px;width:100%;max-width:360px}
+button.sec{background:#fff;color:var(--p);border:2px solid var(--p)}
+button:disabled{opacity:.45}
+.chip{display:inline-block;padding:0 10px;border-radius:8px;font-weight:700;line-height:1.7}
+.ok{background:var(--gl);color:var(--gd)}.bad{background:var(--rl);color:var(--rd)}.wait{background:#EFECF5;color:var(--mut)}.part{background:var(--yl);color:#6B4A00}
+.strike{text-decoration:line-through}
+.fix{color:var(--green);font-weight:700;padding:0 6px}
+.banner{border-radius:12px;padding:12px 14px;font-weight:700;margin-top:10px}
+.b-ok{background:var(--green);color:#fff}.b-try{background:var(--yb);color:var(--yd)}.b-bad{background:var(--red);color:#fff}.b-part{background:var(--yel);color:#fff}
+.err{color:var(--rd);font-size:15px}
+.bar{height:12px;background:#EFECF5;border-radius:6px;overflow:hidden;margin:8px 0}
+.bar>div{height:12px;background:var(--green)}
+.rv{border-top:1px solid #EEEAF5;padding:10px 0}
+.rv .q{font-size:17px;line-height:2.1;margin:4px 0}
+.pill{display:inline-block;padding:3px 10px;border-radius:14px;font-size:14px;margin:0 4px 4px 0;font-weight:500}
+select.b{font:inherit;font-size:19px;padding:3px 6px;border:0;border-bottom:3px solid var(--blue);background:#EEF4FC;color:var(--blue);font-weight:700;border-radius:6px 6px 0 0;max-width:100%}
+.tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:6px}
+button.tile{max-width:none;margin:0;padding:22px 12px;font-size:20px;line-height:1.3;border-radius:14px}
+@media(max-width:480px){.tiles{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<header><b id="hdr">Live Quiz</b><span id="hs" style="font-size:15px"></span></header>
+<main><div class="card" id="box"><p class="muted">Loading…</p></div></main>
+<script type="module">
+import { firebaseConfig } from './config.js';
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import { getAuth, signInAnonymously, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import { getDatabase, ref, set, get, onValue, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
+
+const fb = initializeApp(firebaseConfig);
+const auth = getAuth(fb);
+const db = getDatabase(fb);
+
+const box = document.getElementById('box');
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const toArr = v => Array.isArray(v) ? v : (v && typeof v === 'object' ? Object.keys(v).sort((a,b)=>a-b).map(k => v[k]) : []);
+const renderTpl = (tpl, fn) => tpl.split(/\{\{(\d+)\}\}/).map((p, i) => i % 2 ? fn(+p) : esc(p)).join('');
+
+const room = new URLSearchParams(location.search).get('room');
+const R = p => ref(db, `rooms/${room}/${p}`);
+let uid, name = '', meta = {}, questions = [], keys = [];
+let state = { phase: 'lobby', current: '' };
+const recs = {};
+let idx = 0, started = false;
+
+function ready() {
+  return new Promise((res, rej) => {
+    const off = onAuthStateChanged(auth, u => { if (u) { off(); res(u); } else { signInAnonymously(auth).catch(rej); } });
+  });
+}
+function norm(s) {
+  s = String(s ?? '').replace(/[‘’ʼ]/g, "'").replace(/[“”]/g, '"').replace(/\s+/g, ' ').trim();
+  return meta.cs ? s : s.toLowerCase();
+}
+const isOk = (typed, alts) => { const t = norm(typed); return t !== '' && alts.some(k => norm(k) === t); };
+const N = () => questions.length;
+const studentMode = () => meta.mode === 'student';
+const cur = () => (state.current === '' || state.current == null) ? -1 : +state.current;
+const isSkip = q => String(state.skip || '').split(',').includes(String(q));
+const totalBlanks = () => keys.reduce((s, k, q) => s + (isSkip(q) ? 0 : k.length), 0);
+const scoreOf = q => isSkip(q) ? 0 : recs[q] ? recs[q].c.filter(Boolean).length : 0;
+const myScore = () => { let s = 0; for (let q = 0; q < N(); q++) s += scoreOf(q); return s; };
+const firstOpen = () => { let i = 0; while (i < N() && recs[i]?.done) i++; return i; };
+
+function head() {
+  document.getElementById('hs').textContent = name ? `${name} · Score ${myScore()}` : '';
+}
+
+/* ---------- join ---------- */
+function showName() {
+  box.innerHTML = `<div class="big">What's your name?</div>
+    <input class="name" id="nm" maxlength="30" autocomplete="off" placeholder="Your name">
+    <br><button id="go">Join</button><p id="e" class="err"></p>`;
+  const nm = document.getElementById('nm');
+  try { nm.value = localStorage.getItem('lq_name') || ''; } catch {}
+  nm.focus();
+  const join = async () => {
+    const v = nm.value.trim();
+    if (!v) { document.getElementById('e').textContent = 'Please type your name.'; return; }
+    document.getElementById('go').disabled = true;
+    try {
+      await set(R(`players/${uid}`), { name: v, joined: serverTimestamp() });
+      name = v;
+      try { localStorage.setItem('lq_name', v); } catch {}
+      listen();
+    } catch (e) {
+      document.getElementById('e').textContent = 'Could not join. Please check the link with your teacher.';
+      document.getElementById('go').disabled = false;
+    }
+  };
+  document.getElementById('go').onclick = join;
+  nm.onkeydown = e => { if (e.key === 'Enter') join(); };
+}
+function listen() {
+  idx = firstOpen();
+  onValue(R('state'), s => { state = s.val() || state; render(); });
+}
+
+/* ---------- screens ---------- */
+function render() {
+  head();
+  const ph = state.phase;
+  if (ph === 'ended') return summary(true);
+  if (ph === 'lobby') {
+    box.innerHTML = `<div class="muted">Hi ${esc(name)}!</div><div class="big">You're in! 🎉</div><p>Waiting for your teacher to start…</p>`;
+    return;
+  }
+  if (studentMode()) {
+    if (idx >= N()) return summary(false);
+    return showQ(idx, { live: ph === 'open' && !recs[idx]?.done, timeUp: false });
+  }
+  const q = cur();
+  if (q < 0) { box.innerHTML = '<p>Waiting for your teacher…</p>'; return; }
+  showQ(q, { live: ph === 'open' && !recs[q]?.done, timeUp: ph === 'closed' && !recs[q]?.done });
+}
+
+const TILE = ['#DD5566', '#1368CE', '#D89E00', '#26890C', '#8E44AD', '#0E9AA7'];
+const blanksOf = q => toArr(questions[q].b);
+const maxTries = (q, i) => blanksOf(q)[i]?.t === 'c' ? 1 : 2;
+
+function showQ(q, { live, timeUp }) {
+  const Q = questions[q], B = blanksOf(q), ks = keys[q], n = ks.length;
+  const r = recs[q] || { a: Array(n).fill(''), c: Array(n).fill(false), tries: 0, done: false };
+  const fin = i => r.done || timeUp || r.tries >= maxTries(q, i);
+  let h = `<div class="muted">Question ${q + 1} of ${N()}</div><div class="q">` + renderTpl(Q.tpl, i => {
+    if (r.c[i]) return `<span class="chip ok">${esc(r.a[i])} ✓</span>`;
+    if (fin(i)) return `<span class="chip bad strike">${esc(r.a[i] || '—')}</span><span class="fix">→ ${esc(ks[i][0])}</span>`;
+    if (Q.mc) return '<span class="chip wait">&nbsp;?&nbsp;</span>';
+    if (live && B[i]?.t === 'c') return `<select class="b" data-i="${i}"><option value="">Choose…</option>${toArr(B[i].o).map(o => `<option>${esc(o)}</option>`).join('')}</select>`;
+    if (live) return `<input class="b${r.tries ? ' wrong' : ''}" data-i="${i}" value="${esc(r.a[i] || '')}" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false">`;
+    return '<span class="chip wait">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</span>';
+  }) + '</div>';
+  if (Q.mc && live) h += `<div class="tiles">${toArr(B[0].o).map((o, j) => `<button class="tile" data-o="${esc(o)}" style="background:${TILE[j % TILE.length]}">${esc(o)}</button>`).join('')}</div>`;
+  const sc = r.c.filter(Boolean).length;
+  if (r.done) {
+    if (sc === n) h += `<div class="banner b-ok">Correct! 🎉 +${sc}</div>`;
+    else if (sc > 0) h += `<div class="banner b-part">Partly correct · ${sc}/${n}. The answer is shown above.</div>`;
+    else h += `<div class="banner b-bad">Good try! The answer is shown above.</div>`;
+  } else if (timeUp) h += `<div class="banner b-bad">Time's up! Here are the answers.</div>`;
+  else if (r.tries === 1) h += `<div class="banner b-try">Not quite. Try again! 1 more try</div>`;
+
+  if (live && !Q.mc) h += `<button id="sub">Submit</button><p id="e" class="err"></p>`;
+  else if (live) h += `<p id="e" class="err"></p>`;
+  else if (studentMode()) h += `<button id="nx">${q + 1 < N() ? 'Next question →' : 'See my results'}</button>`;
+  else h += `<p class="muted" style="margin-top:14px">Waiting for the next question…</p>`;
+  box.innerHTML = h;
+
+  const inputs = [...box.querySelectorAll('input.b')];
+  inputs.forEach((x, k) => {
+    const fit = () => { x.style.width = Math.max(7, x.value.length + 2) + 'ch'; };
+    fit();
+    x.oninput = () => { x.classList.remove('wrong'); fit(); };
+    x.onkeydown = e => { if (e.key !== 'Enter') return; e.preventDefault(); if (k < inputs.length - 1) inputs[k + 1].focus(); else submit(q); };
+  });
+  if (inputs[0]) inputs[0].focus();
+  box.querySelectorAll('button.tile').forEach(t => { t.onclick = () => submit(q, { 0: t.dataset.o }); });
+  const sub = document.getElementById('sub'); if (sub) sub.onclick = () => submit(q);
+  const nx = document.getElementById('nx'); if (nx) nx.onclick = () => { idx = q + 1; render(); window.scrollTo(0, 0); };
+}
+
+async function submit(q, preset) {
+  const ks = keys[q], n = ks.length;
+  const r = recs[q] || { a: Array(n).fill(''), c: Array(n).fill(false), tries: 0, done: false };
+  const vals = preset || {};
+  if (!preset) box.querySelectorAll('input.b, select.b').forEach(x => { vals[+x.dataset.i] = x.value.trim(); });
+  if (!preset && Object.values(vals).some(v => !v) && !confirm('Some blanks are empty. Submit anyway?')) return;
+  const open = i => !r.c[i] && r.tries < maxTries(q, i);
+  const a = ks.map((_, i) => open(i) ? (vals[i] ?? '') : (r.a[i] ?? ''));
+  const c = ks.map((alts, i) => !!r.c[i] || (open(i) && isOk(a[i], alts)));
+  const tries = r.tries + 1;
+  const done = ks.every((_, i) => c[i] || tries >= maxTries(q, i));
+  box.querySelectorAll('button').forEach(b => { b.disabled = true; });
+  const btn = document.getElementById('sub');
+  try {
+    await set(R(`answers/${q}/${uid}`), { a, c, tries, done, t: serverTimestamp() });
+    recs[q] = { a, c, tries, done };
+  } catch (e) {
+    const el = document.getElementById('e'); if (el) el.textContent = 'Sorry, this question is closed.';
+    box.querySelectorAll('button').forEach(b => { b.disabled = false; });
+    return;
+  }
+  render();
+}
+
+function summary(ended) {
+  const tb = totalBlanks(), sc = myScore(), acc = tb ? Math.round(sc / tb * 100) : 0;
+  const cnt = { correct: 0, partial: 0, incorrect: 0, none: 0 };
+  for (let q = 0; q < N(); q++) {
+    if (isSkip(q)) continue;
+    const r = recs[q], n = keys[q].length;
+    if (!r) cnt.none++; else { const s = scoreOf(q); cnt[s === n ? 'correct' : s > 0 ? 'partial' : 'incorrect']++; }
+  }
+  let h = `<div class="big">${ended ? 'Quiz finished! 🏁' : "You've finished! 🎉"}</div>
+    <p>Your score: <b>${sc} / ${tb}</b> · Accuracy ${acc}%</p>
+    <div class="bar"><div style="width:${acc}%"></div></div>
+    <div><span class="pill ok">✓ Correct ${cnt.correct}</span><span class="pill part">◐ Partly ${cnt.partial}</span><span class="pill bad">✗ Incorrect ${cnt.incorrect}</span>${cnt.none ? `<span class="pill wait">Not answered ${cnt.none}</span>` : ''}</div>
+    ${ended ? '' : '<p class="muted">Your teacher will end the quiz soon.</p>'}
+    <h3 style="margin:18px 0 4px">Review</h3>`;
+  for (let q = 0; q < N(); q++) {
+    const r = recs[q], ks = keys[q];
+    h += `<div class="rv"><span class="muted">Q${q + 1}</span>${isSkip(q) ? ' <span class="pill wait">Skipped · not counted</span>' : ''}<div class="q">` + renderTpl(questions[q].tpl, i =>
+      r && r.c[i] ? `<span class="chip ok">${esc(r.a[i])} ✓</span>`
+        : `<span class="chip bad strike">${esc(r?.a[i] || '—')}</span><span class="fix">→ ${esc(ks[i][0])}</span>`) + '</div></div>';
+  }
+  box.innerHTML = h;
+}
+
+/* ---------- start ---------- */
+async function start() {
+  if (!room) { box.innerHTML = '<div class="big">No quiz found</div><p>Please use the link from your teacher.</p>'; return; }
+  try {
+    const u = await ready();
+    uid = u.uid;
+    meta = (await get(R('meta'))).val();
+    if (!meta) { box.innerHTML = '<div class="big">Quiz not found</div><p>Please check the link with your teacher.</p>'; return; }
+    document.getElementById('hdr').textContent = meta.title || 'Live Quiz';
+    document.title = meta.title || 'Live Quiz';
+    questions = toArr((await get(R('questions'))).val());
+    keys = toArr((await get(R('keys'))).val()).map(k => toArr(k).map(toArr));
+    const got = await Promise.all(questions.map((_, q) => get(R(`answers/${q}/${uid}`)).then(s => s.val())));
+    got.forEach((v, q) => { if (v) recs[q] = { a: toArr(v.a), c: toArr(v.c).map(Boolean), tries: v.tries || 0, done: !!v.done }; });
+    const me = (await get(R(`players/${uid}`))).val();
+    if (me) { name = me.name; listen(); } else showName();
+  } catch (e) {
+    box.innerHTML = '<div class="big">Something went wrong</div><p class="err">' + esc(e.message) + '</p>';
+  }
+}
+start();
+</script>
+</body>
+</html>
