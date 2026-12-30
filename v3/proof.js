@@ -8,6 +8,7 @@
        When I arrived home {^ => yesterday}, my mother was cooking {yesterday => }.
        The platform treats this pair as ONE mistake (move).
    A line may have several mistakes, or none. Each line becomes one question.
+   ~ at the start = a line with no number (shown, not a question). || (Verb) at the end = a hint shown beside the line.
    Student fixes for one line (a list):
      {k:'c', i, w} change token i to w | {k:'a', g, w} add w before token g (g = length: at the end)
      {k:'d', i} delete token i | {k:'m', i, g} move token i to before token g | [{k:'n'}] no mistake */
@@ -103,6 +104,9 @@ export function grade(toks, M, x) {
 export const qToks = q => arr(arr(q.P)[q.li]);
 export const qM = q => arr(q.M).map(m => ({ ...m, to: arr(m.to) }));
 export const qGrade = (q, x) => grade(qToks(q), qM(q), x);
+/* rows to show, in order: {q: line index} or {c: text of a line with no number} */
+export const qRows = q => q.R ? arr(q.R) : arr(q.P).map((_, i) => ({ q: i }));
+export const qHint = (q, i) => q.H ? String(arr(q.H)[i] || '') : '';
 
 /* short text for reports: 'tale → tail', "add 'a' after is", "delete 'to'", "move 'yesterday' after home" */
 export function label(toks, x) {
@@ -123,13 +127,21 @@ export const MAX = 3;
 export const pts = (f, s) => Math.round((+f || 0) * ({ 50: 1, 80: 2, 100: 3 }[s] || 1) * 10) / 10;
 
 /* one passage card -> one question per line */
+export const splitRow = row => { let s = String(row || '').trim(), hint = ''; const k = s.indexOf('||'); if (k >= 0) { hint = s.slice(k + 2).trim(); s = s.slice(0, k).trim(); } return /^~/.test(s) ? { c: s.replace(/^~\s*/, ''), hint } : { s, hint }; };
 export function toQuestions(title, rows) {
-  const lines = [];
-  for (let i = 0; i < rows.length; i++) { const L = parseLine(rows[i]); if (L.err) return { err: `line ${i + 1}: ${L.err}` }; lines.push(L); }
+  const lines = [], R = [], H = []; let ctx = false;
+  for (let i = 0; i < rows.length; i++) {
+    const r = splitRow(rows[i]);
+    if (r.c != null) { R.push({ c: r.c }); ctx = true; continue; }
+    const L = parseLine(r.s); if (L.err) return { err: `line ${lines.length + 1}: ${L.err}` };
+    lines.push(L); H.push(r.hint); R.push({ q: lines.length - 1 });
+  }
   if (!lines.length) return { err: 'the passage has no lines' };
   const P = lines.map(L => L.toks), none = lines.some(L => !L.n), t = title || 'Proofreading';
   const qs = lines.map((L, i) => {
     const q = { t: 'proof', p: t, P, li: i, nm: none, kt: L.key, tpl: L.toks.join(' '), n: 1, b: [{ t: 'f' }], mk: L.n };
+    if (ctx) q.R = R;
+    if (H.some(Boolean)) q.H = H;
     if (L.n) q.M = L.M.map(m => m.mv ? { mv: 1, at: m.at, n: m.n, g: m.g } : { at: m.at, n: m.n, to: m.to.length ? m.to : [''] });
     return q;
   });

@@ -131,10 +131,11 @@ th{color:var(--mut);font-weight:500}
 .pf{line-height:1.85;white-space:normal}
 .qcard .pf{font-size:21px}
 .pf .pt{font-weight:700;color:var(--pd);margin-bottom:6px}
-.pfl{display:grid;grid-template-columns:4.4em minmax(0,1fr);column-gap:8px;padding:2px 8px;border-radius:10px}
+.pfl{display:grid;grid-template-columns:4.4em minmax(0,1fr) auto;column-gap:8px;padding:2px 8px;border-radius:10px}
 .pfl .no{color:var(--mut);text-align:right;font-weight:700;white-space:nowrap}
 .pfl.dim{opacity:.4}
 .pfl.cur{background:#FFF4DC;box-shadow:inset 0 0 0 2px #FAC775}
+.pfh2{color:var(--mut);font-size:.8em;padding-left:10px;white-space:nowrap}
 .pfk{grid-column:2;color:var(--green);font-weight:700;font-size:.8em;line-height:1.5}
 .pfb{grid-column:2;font-size:15px;line-height:1.5;margin:2px 0 6px}
 .pfb div{display:flex;align-items:center;gap:8px;margin:2px 0}
@@ -823,12 +824,12 @@ function mcHtml(c) {
 function mcSync() { const c = cards[selC]; c.src = mcSrc(c._mc); changed(); }
 
 /* proofreading passage */
-const pfKeyList = c => (c.rows || []).map((row, i) => { const L = PF.parseLine(row); return `<div>${i + 1}. ${L.err ? `<span class="err">⚠ ${esc(L.err)}</span>` : esc(L.key)}</div>`; }).join('') || '<span class="muted">The answer for each line shows here.</span>';
+const pfKeyList = c => { let n = 0; return (c.rows || []).map(row => { const r = PF.splitRow(row); if (r.c != null) return `<div class="muted">· (no number) ${esc(r.c.slice(0, 50))}</div>`; const L = PF.parseLine(r.s); n++; return `<div>${n}. ${L.err ? `<span class="err">⚠ ${esc(L.err)}</span>` : esc(L.key)}${r.hint ? ` <span class="muted">${esc(r.hint)}</span>` : ''}</div>`; }).join('') || '<span class="muted">The answer for each line shows here.</span>'; };
 function pfEdHtml(c) {
   return `<label class="muted">Title <span class="opt">(optional)</span></label><input type="text" id="pfT" value="${esc(c.p || '')}" placeholder="The bilby (P6)" style="margin-bottom:10px">
     <label class="muted">Passage or sentences: one line per line, without question numbers. Write each mistake as {wrong => right}.</label>
     <textarea id="pfX" spellcheck="false" wrap="off" style="white-space:pre;overflow-x:auto;min-height:230px;font:15px/1.6 Consolas,monospace;margin-top:4px" placeholder="The bilby is a small animal with large pointy {ear => ears}&#10;and a banded {tale => tail}. They have long pointed snouts">${esc((c.rows || []).join('\n'))}</textarea>
-    <p class="muted" style="font-size:13px;margin:6px 0">{tale => tail} change a word · {^ => a} missing word · {was => } extra word · {learn => learning / to learn} more than one answer · a line can have several { }, or none · word in the wrong place: <b>home {^ => yesterday}, … cooking {yesterday => }</b> (counts as one mistake: move)</p>
+    <p class="muted" style="font-size:13px;margin:6px 0">{tale => tail} change a word · {^ => a} missing word · {was => } extra word · {learn => learning / to learn} more than one answer · a line can have several { }, or none · <b>~</b> at the start = a line with no number · <b>|| (Verb)</b> at the end = a hint beside the line · word in the wrong place: <b>home {^ => yesterday}, … cooking {yesterday => }</b> (counts as one mistake: move)</p>
     <div id="pfK" class="pfkey">${pfKeyList(c)}</div>
     ${(c.rows || []).length ? '' : '<p style="margin:8px 0 0"><button type="button" class="sec sm" data-pfs="1">Use example: The bilby</button><button type="button" class="sec sm" data-pfs="2">Use example: Peter Parker</button></p>'}`;
 }
@@ -967,12 +968,14 @@ clue = word
 - Proofreading passage or sentences (each line can have one or more mistakes, or none). Keep the original line breaks, one line per line, and end it with a blank line:
 Proof: title (optional)
 The bilby is a small animal with large pointy {ear => ears}
-One day, he {^ => was} bitten by a spider.   (a missing word)
-He wanted {to => } going home.   (an extra word: nothing after =>)
-She likes {learn => learning / to learn} English.   (more than one accepted answer)
-When you {will => } see Tommy tomorrow, he will {^ => be} playing tennis.   (two mistakes in one line)
-When I arrived home {^ => yesterday}, my mother was cooking {yesterday => }.   (a word in the wrong place)
-  Do not number the lines; leave out the answer column.
+One day, he {^ => was} bitten by a spider.   ← a missing word
+He wanted {to => } going home.   ← an extra word: nothing after =>
+She likes {learn => learning / to learn} English.   ← more than one accepted answer
+When you {will => } see Tommy tomorrow, he will {^ => be} playing tennis.   ← two mistakes in one line
+When I arrived home {^ => yesterday}, my mother was cooking {yesterday => }.   ← a word in the wrong place
+~ Glass is also one of the greatest inventions of man.   ← a line with no number: start it with ~
+and made {amazed => amazing} discoveries. || (Adjective)   ← a hint printed beside the line: put it after ||
+  The ← notes above are explanations only: never write them. Do not number the lines; leave out the answer column.
 
 RULES
 - Blanks from the same sentence stay on one line; different sentences go on different lines.
@@ -1323,10 +1326,11 @@ function pfHtml(q, withKey) {
   const Q = questions[q], rows = toArr(Q.P).map(toArr), base = q - Q.li;
   const bars = VIEW === 'teacher' || display.answers, colour = VIEW === 'teacher' || withKey;
   let h = `<div class="pf"><div class="pt">🔍 ${esc(Q.p)}</div>`;
-  rows.forEach((toks, i) => {
-    const here = i === Q.li;
+  PF.qRows(Q).forEach(row => {
+    if (row.c != null) { h += `<div class="pfl dim"><span class="no"></span><span>${esc(row.c)}</span></div>`; return; }
+    const i = +row.q, toks = rows[i], here = i === Q.li, hint = PF.qHint(Q, i);
     const cnt = 'mk' in questions[base + i] && (VIEW === 'teacher' || meta.pfn) ? ` <small style="color:var(--pd)">[${questions[base + i].mk}]</small>` : '';
-    h += `<div class="pfl${here ? ' cur' : ' dim'}"><span class="no">${i + 1}${cnt}</span><span>${esc(toks.join(' '))}</span>`;
+    h += `<div class="pfl${here ? ' cur' : ' dim'}"><span class="no">${i + 1}${cnt}</span><span>${esc(toks.join(' '))}</span>${hint ? `<span class="pfh2">${esc(hint)}</span>` : ''}`;
     if (here && withKey) h += `<div class="pfk">Answer: ${esc(Q.kt)}</div>`;
     if (here && bars) h += pfBars(base + i, colour);
     h += '</div>';

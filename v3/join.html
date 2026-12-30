@@ -71,6 +71,8 @@ button.tile{max-width:none;margin:0;padding:20px 12px;line-height:1.3;border-rad
 .pln.dim{opacity:.4}
 .pln.good{background:var(--gl)}.pln.nogood{background:var(--rl)}.pln.part{background:var(--yl)}
 .pst.part b{color:#6B4A00}
+.pln.ctx .ptx{color:var(--mut)}
+.phint{font-size:14px;color:var(--mut);white-space:nowrap}
 .pcnt{display:block;font-size:12px;color:var(--pd);font-weight:700}
 button.pw.tgt{outline:2px dashed var(--yel)}
 .pchip{display:inline-flex;align-items:center;gap:4px;background:var(--gl);color:var(--gd);border-radius:10px;padding:4px 4px 4px 10px;font-size:15px;font-weight:600}
@@ -392,7 +394,7 @@ function pfPanel(qi, toks) {
 }
 function pfLine(qi, i, toks, o) {
   const r = recs[qi], drafting = pOpen && pOpen.q === qi;
-  const tx = pfWords(qi, toks, r?.done ? r.x : drafting ? pOpen.fx : null, o.can);
+  const hint = PF.qHint(questions[qi], questions[qi].li), tx = pfWords(qi, toks, r?.done ? r.x : drafting ? pOpen.fx : null, o.can) + (hint ? ` <span class="phint">${esc(hint)}</span>` : '');
   let st = '<div class="pst"></div>';
   if (r?.done) { const f = r.f ?? 0; st = `<div class="pst ${f === 1 ? 'good' : f > 0 ? 'part' : 'nogood'}"><b>${f === 1 ? '✓' : f > 0 ? '◐' : '✗'} ${f > 0 ? '+' + PF.pts(f, r.s) : '0'}</b>${r.s ? r.s + '% sure' : ''}</div>`; }
   else if (o.missed) st = '<div class="pst nogood"><b>—</b>no answer</div>';
@@ -407,8 +409,9 @@ function showProof(q, { live, timeUp }) {
   let h = (practice ? '<div class="prac">Practice round · not counted</div>' : '')
     + `<div class="muted">${free ? `Proofreading · ${n} lines` : `Line ${Q.li + 1} of ${n}`}</div><div class="pft">🔍 ${esc(Q.p)}</div>`
     + `<p class="muted pfh">${free ? '' : 'Answer the highlighted line. '}Tap the wrong word. Is a word missing? Tap the word next to the gap.${meta.pfn ? ' [2] = 2 mistakes in the line.' : ''}${Q.nm ? ' Some lines may have no mistake.' : ''} One try for each line!</p>`;
-  rows.forEach((toks, i) => {
-    const qi = base + i, done = !!recs[qi]?.done;
+  PF.qRows(Q).forEach(row => {
+    if (row.c != null) { h += pfCtx(row.c); return; }
+    const i = +row.q, toks = rows[i], qi = base + i, done = !!recs[qi]?.done;
     const missed = !done && (ended || (!free && (qi < cur() || (qi === cur() && timeUp))));
     const cls = free ? '' : qi === cur() ? 'cur' : qi > cur() ? 'dim' : '';
     h += pfLine(qi, i, toks, { can: !ended && pfCan(qi, live), missed, cls });
@@ -486,10 +489,11 @@ async function pfSubmit() {
   if (studentMode() || practice) { const base = q - Q.li, n = toArr(Q.P).length; let nx = -1; for (let i = 0; i < n; i++) if (!recs[base + i]?.done) { nx = base + i; break; } idx = nx >= 0 ? nx : q; }
   render();
 }
+const pfCtx = c => `<div class="pln ctx"><div class="pno"></div><div class="ptx">${esc(c)}</div><div class="pst"></div></div>`;
 function pfReview(q) {
   const Q = questions[q], rows = toArr(Q.P).map(toArr), base = q - Q.li, saveOpen = pOpen;
   pOpen = null;
-  const h = `<div class="rv"><div class="pft" style="font-size:18px">🔍 ${esc(Q.p)}</div>` + rows.map((toks, i) => isSkip(base + i) ? '' : pfLine(base + i, i, toks, { can: false, missed: !recs[base + i]?.done })).join('') + '</div>';
+  const h = `<div class="rv"><div class="pft" style="font-size:18px">🔍 ${esc(Q.p)}</div>` + PF.qRows(Q).map(row => row.c != null ? pfCtx(row.c) : isSkip(base + +row.q) ? '' : pfLine(base + +row.q, +row.q, rows[+row.q], { can: false, missed: !recs[base + +row.q]?.done })).join('') + '</div>';
   pOpen = saveOpen; return h;
 }
 function showQ(q, { live, timeUp }) {
