@@ -61,6 +61,36 @@ button.tile{max-width:none;margin:0;padding:20px 12px;line-height:1.3;border-rad
 .sw .pool{margin:8px 0 0}
 .prac{background:var(--yl);color:#6B4A00;border-radius:10px;padding:8px 12px;font-size:15px;font-weight:600;margin-bottom:8px}
 @media(max-width:480px){.tiles{grid-template-columns:1fr}}
+/* proofreading */
+.pft{font-size:21px;font-weight:700;color:var(--pd);margin:4px 0 2px}
+.pfh{margin:2px 0 10px}
+.pln{display:grid;grid-template-columns:28px minmax(0,1fr) 84px;column-gap:8px;align-items:start;padding:6px;border-radius:12px;margin-bottom:3px}
+.pno{font-weight:700;color:var(--mut);text-align:right;padding-top:4px}
+.ptx{line-height:2.15;font-size:18px}
+.pln.cur{background:#FFF4DC;box-shadow:inset 0 0 0 2px var(--yb)}
+.pln.dim{opacity:.4}
+.pln.good{background:var(--gl)}.pln.nogood{background:var(--rl)}
+button.pw{display:inline;width:auto;max-width:none;margin:0;padding:2px 3px;border-radius:7px;background:none;color:var(--ink);font-weight:500;font-size:18px;border:0;line-height:1.5}
+button.pw:hover{background:#FBE4D3}
+button.pw.sel{background:var(--pd);color:#fff}
+.pw.strk{text-decoration:line-through;text-decoration-color:var(--red);text-decoration-thickness:2px}
+.pins{color:var(--green);font-weight:700}
+.pst{font-size:13px;text-align:center;padding-top:4px;line-height:1.25;color:var(--mut)}
+.pst b{display:block;font-size:16px}
+.pst.good b{color:var(--gd)}.pst.nogood b{color:var(--rd)}
+button.pnm{width:auto;max-width:none;margin:0;padding:6px 8px;font-size:13px;background:#fff;color:var(--pd);border:2px solid var(--pd)}
+.pkey{grid-column:2/-1;font-size:14px;color:var(--gd);font-weight:600}
+.pfp{grid-column:1/-1;background:#fff;border:2px solid var(--pd);border-radius:14px;padding:10px 12px;margin:6px 0}
+.pfp .prow{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:8px}
+.pfp button{width:auto;max-width:none;margin:0;padding:8px 12px;font-size:16px}
+.pfp .seg button,.pfp .sure button{background:#fff;color:var(--pd);border:2px solid var(--line)}
+.pfp .seg button.on{background:var(--pd);color:#fff;border-color:var(--pd)}
+.pfp .sure button{min-width:72px}
+.pfp .sure button.on{background:var(--yb);color:var(--yd);border-color:var(--yel)}
+.pfp input{font:inherit;font-size:18px;padding:8px 12px;border:2px solid var(--line);border-radius:10px;width:100%;max-width:260px}
+.q2{font-size:15px;color:var(--mut);margin:2px 0 6px}
+.pfp .err{margin:0}
+@media(max-width:600px){.card{padding:16px 12px}.pln{grid-template-columns:20px minmax(0,1fr) 58px;column-gap:5px;padding:5px 2px}.ptx,button.pw{font-size:16px}.pst{font-size:11px}.pst b{font-size:14px}}
 </style>
 </head>
 <body>
@@ -71,6 +101,7 @@ import { firebaseConfig } from './config.js';
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import { getAuth, signInAnonymously, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import { getDatabase, ref, set, get, onValue, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
+import * as PF from './proof.js';
 
 const fb = initializeApp(firebaseConfig);
 const auth = getAuth(fb);
@@ -104,9 +135,10 @@ const studentMode = () => meta.mode === 'student';
 const cur = () => (state.current === '' || state.current == null) ? -1 : +state.current;
 const isSkip = q => String(state.skip || '').split(',').includes(String(q));
 const wt = (q, i) => +(toArr(questions[q]?.w)[i]) || 1;
-const qMax = q => keys[q].reduce((s, _, i) => s + wt(q, i), 0);
+const isPf = q => questions[q]?.t === 'proof';
+const qMax = q => isPf(q) ? PF.MAX : keys[q].reduce((s, _, i) => s + wt(q, i), 0);
 const totalMarks = () => keys.reduce((s, k, q) => s + (isSkip(q) ? 0 : qMax(q)), 0);
-const scoreIn = (rs, q) => isSkip(q) || !rs[q] ? 0 : rs[q].c.reduce((s, ok, i) => s + (ok ? wt(q, i) : 0), 0);
+const scoreIn = (rs, q) => isSkip(q) || !rs[q] ? 0 : isPf(q) ? PF.pts(rs[q].c[0], rs[q].s) : rs[q].c.reduce((s, ok, i) => s + (ok ? wt(q, i) : 0), 0);
 const scoreOf = q => scoreIn(recs, q);
 const myScore = (rs = recs) => { let s = 0; for (let q = 0; q < N(); q++) s += scoreIn(rs, q); return s; };
 const firstOpen = () => { let i = 0; while (i < N() && recs[i]?.done) i++; return i; };
@@ -153,6 +185,7 @@ function listen() {
 /* ---------- screens ---------- */
 function render() {
   if (removed) return;
+  if (pOpen && !studentMode() && !practice && pOpen.q !== cur()) pOpen = null;
   head();
   const ph = state.phase;
   if (practice) { if (idx >= N()) return summary(false); return showQ(idx, { live: true, timeUp: false }); }
@@ -303,7 +336,108 @@ function onTap(el, fn) {
   el.addEventListener('pointerup', e => { if (e.pointerType === 'mouse' || el.disabled) return; armGhost(e); fn(); });
   el.addEventListener('click', fn);
 }
+/* ---------- proofreading (Error Detectives) ---------- */
+let pOpen = null, lastPf = -1;
+const pfToks = q => toArr(toArr(questions[q].P)[questions[q].li]);
+function pfCan(qi, live) {
+  if (recs[qi]?.done) return false;
+  if (practice) return true;
+  if (studentMode()) return state.phase === 'open' && !closedHw();
+  return live && qi === cur();
+}
+function pfPanel(toks) {
+  const o = pOpen, w = o.j >= 0 ? String(toks[o.j]).replace(/[^\w'’\-]+$/, '').replace(/^[^\w'’]+/, '') : '';
+  const kOf = o.k === 'a' ? (o.after ? 'aa' : 'ab') : o.k;
+  const seg = o.k === 'n' ? '<div class="q2">This line has no mistake.</div>'
+    : `<div class="prow seg">${[['c', `✏️ Change '${esc(w)}'`], ['ab', '➕ Add before'], ['aa', '➕ Add after'], ['d', `🗑️ Delete '${esc(w)}'`]].map(([k, l]) => `<button type="button" data-k="${k}" class="${kOf === k ? 'on' : ''}">${l}</button>`).join('')}</div>`
+      + (o.k === 'd' ? '' : `<div class="prow"><input type="text" id="pfw" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="${o.k === 'c' ? `change '${esc(w)}' to…` : 'word to add'}" value="${esc(o.w)}" aria-label="Correct word"></div>`);
+  return seg + `<div class="q2">How sure are you?</div><div class="prow sure">${PF.SURE.map(c => `<button type="button" data-c="${c}" class="${o.c === c ? 'on' : ''}">${c}%</button>`).join('')}</div>
+    <div class="prow"><button type="button" id="pfsend">Submit</button><button type="button" class="sec" id="pfcancel">Cancel</button></div><p id="e" class="err" aria-live="polite"></p>`;
+}
+function pfLine(qi, i, toks, o) {
+  const r = recs[qi], x = r?.done ? r.x : null;
+  let tx = '';
+  toks.forEach((w, j) => {
+    if (x && x.k === 'a' && x.g === j) tx += `<span class="pins">^${esc(x.w)}</span> `;
+    const strike = x && (x.k === 'c' || x.k === 'd') && x.i === j, sel = pOpen && pOpen.q === qi && pOpen.j === j;
+    tx += o.can ? `<button type="button" class="pw${sel ? ' sel' : ''}" data-w="${qi}" data-j="${j}">${esc(w)}</button>` : `<span class="pw${strike ? ' strk' : ''}">${esc(w)}</span>`;
+    if (x && x.k === 'c' && x.i === j) tx += ` <span class="pins">${esc(x.w)}</span>`;
+    tx += ' ';
+  });
+  if (x && x.k === 'a' && x.g === toks.length) tx += `<span class="pins">^${esc(x.w)}</span>`;
+  let st = '<div class="pst"></div>';
+  if (r?.done) st = `<div class="pst ${r.c[0] ? 'good' : 'nogood'}"><b>${r.c[0] ? '✓ +' + PF.pts(true, r.s) : '✗ 0'}</b>${r.s ? r.s + '% sure' : ''}</div>`;
+  else if (o.missed) st = '<div class="pst nogood"><b>—</b>no answer</div>';
+  else if (o.can && questions[qi].nm) st = `<div class="pst"><button type="button" class="pnm" data-nm="${qi}">✓ No mistake</button></div>`;
+  const key = r?.done || o.missed ? `<div class="pkey">Answer: ${esc(questions[qi].kt)}</div>` : '';
+  const cls = r?.done ? (r.c[0] ? 'good' : 'nogood') : o.missed ? 'nogood' : o.cls || '';
+  return `<div class="pln ${cls}"><div class="pno">${i + 1}</div><div class="ptx">${tx}</div>${st}${key}${pOpen && pOpen.q === qi ? `<div class="pfp">${pfPanel(toks)}</div>` : ''}</div>`;
+}
+function showProof(q, { live, timeUp }) {
+  const Q = questions[q], rows = toArr(Q.P).map(toArr), base = q - Q.li, n = rows.length, free = studentMode() || practice;
+  const ended = state.phase === 'ended' && !practice;
+  let h = (practice ? '<div class="prac">Practice round · not counted</div>' : '')
+    + `<div class="muted">${free ? `Proofreading · ${n} lines` : `Line ${Q.li + 1} of ${n}`}</div><div class="pft">🔍 ${esc(Q.p)}</div>`
+    + `<p class="muted pfh">${free ? '' : 'Answer the highlighted line. '}Tap the wrong word. Is a word missing? Tap the word next to the gap.${Q.nm ? ' Some lines may have no mistake.' : ''} One try for each line!</p>`;
+  rows.forEach((toks, i) => {
+    const qi = base + i, done = !!recs[qi]?.done;
+    const missed = !done && (ended || (!free && (qi < cur() || (qi === cur() && timeUp))));
+    const cls = free ? '' : qi === cur() ? 'cur' : qi > cur() ? 'dim' : '';
+    h += pfLine(qi, i, toks, { can: !ended && pfCan(qi, live), missed, cls });
+  });
+  const allDone = rows.every((_, i) => recs[base + i]?.done);
+  if (lastPf >= base && lastPf < base + n && recs[lastPf]?.done) {
+    const r = recs[lastPf];
+    h += r.c[0] ? `<div class="banner b-ok" aria-live="polite">Line ${lastPf - base + 1}: Correct! 🎉 +${PF.pts(true, r.s)}</div>` : `<div class="banner b-bad" aria-live="polite">Line ${lastPf - base + 1}: Good try! The answer is shown.</div>`;
+  }
+  if (free && allDone) h += `<button id="nx">${base + n < N() ? 'Next question →' : 'See my results'}</button>`;
+  else if (!free && recs[q]?.done && state.phase !== 'ended') h += `<p class="muted" style="margin-top:14px">Waiting for the next line…</p>`;
+  else if (!free && timeUp) h += `<div class="banner b-bad">Time's up! Here is the answer.</div>`;
+  box.innerHTML = h;
+  const focusW = () => setTimeout(() => { const w = document.getElementById('pfw'); if (w) w.focus(); }, 20);
+  box.querySelectorAll('[data-w]').forEach(b => { b.onclick = () => { pOpen = { q: +b.dataset.w, j: +b.dataset.j, k: 'c', w: '', c: 0, after: false }; render(); focusW(); }; });
+  box.querySelectorAll('[data-nm]').forEach(b => { b.onclick = () => { pOpen = { q: +b.dataset.nm, j: -1, k: 'n', w: '', c: 0 }; render(); }; });
+  const p = box.querySelector('.pfp');
+  if (p) {
+    p.querySelectorAll('[data-k]').forEach(b => { b.onclick = () => { const k = b.dataset.k; pOpen.k = k === 'ab' || k === 'aa' ? 'a' : k; pOpen.after = k === 'aa'; render(); focusW(); }; });
+    p.querySelectorAll('[data-c]').forEach(b => { b.onclick = () => { pOpen.c = +b.dataset.c; render(); }; });
+    const w = document.getElementById('pfw');
+    if (w) { w.oninput = () => { pOpen.w = w.value; }; w.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); pfSubmit(); } }; }
+    document.getElementById('pfsend').onclick = pfSubmit;
+    document.getElementById('pfcancel').onclick = () => { pOpen = null; render(); };
+  }
+  const nx = document.getElementById('nx'); if (nx) onTap(nx, () => { idx = base + n; lastPf = -1; render(); window.scrollTo(0, 0); });
+}
+async function pfSubmit() {
+  if (removed || !pOpen) return;
+  const o = pOpen, q = o.q, Q = questions[q], toks = pfToks(q), word = String(o.w || '').trim();
+  const err = t => { const e = document.getElementById('e'); if (e) e.textContent = t; };
+  if ((o.k === 'c' || o.k === 'a') && !word) return err('Type the correct word first.');
+  if (o.k === 'c' && PF.clean(word) === PF.clean(toks[o.j])) return err('That is the same word. Type the correct word.');
+  if (!o.c) return err('How sure are you? Choose 50%, 80% or 100%.');
+  const x = o.k === 'c' ? { k: 'c', i: o.j, w: word } : o.k === 'd' ? { k: 'd', i: o.j } : o.k === 'n' ? { k: 'n' } : { k: 'a', g: o.j + (o.after ? 1 : 0), w: word };
+  const fixed = PF.apply(toks, x), ok = isOk(fixed, keys[q][0]);
+  box.querySelectorAll('.pfp button').forEach(b => { b.disabled = true; });
+  if (!practice) {
+    try { await set(R(`answers/${q}/${uid}`), { a: [fixed], c: [ok], tries: 1, done: true, x, s: o.c, t: serverTimestamp() }); }
+    catch (e) {
+      if (closedHw()) return closedScreen();
+      err('Sorry, this line is closed.'); box.querySelectorAll('.pfp button').forEach(b => { b.disabled = false; }); return;
+    }
+  }
+  recs[q] = { a: [fixed], c: [ok], tries: 1, done: true, x, s: o.c };
+  pOpen = null; lastPf = q;
+  if (studentMode() || practice) { const base = q - Q.li, n = toArr(Q.P).length; let nx = -1; for (let i = 0; i < n; i++) if (!recs[base + i]?.done) { nx = base + i; break; } idx = nx >= 0 ? nx : q; }
+  render();
+}
+function pfReview(q) {
+  const Q = questions[q], rows = toArr(Q.P).map(toArr), base = q - Q.li, saveOpen = pOpen;
+  pOpen = null;
+  const h = `<div class="rv"><div class="pft" style="font-size:18px">🔍 ${esc(Q.p)}</div>` + rows.map((toks, i) => isSkip(base + i) ? '' : pfLine(base + i, i, toks, { can: false, missed: !recs[base + i]?.done })).join('') + '</div>';
+  pOpen = saveOpen; return h;
+}
 function showQ(q, { live, timeUp }) {
+  if (isPf(q)) return showProof(q, { live, timeUp });
   const Q = questions[q], B = blanksOf(q), ks = keys[q], n = ks.length;
   const r = recs[q] || { a: Array(n).fill(''), c: Array(n).fill(false), tries: 0, done: false };
   const fin = i => r.done || timeUp || r.tries >= maxTries(q, i);
@@ -379,12 +513,14 @@ async function submit(q, preset, ask) {
 }
 
 function summary(ended) {
-  const tb = totalMarks(), sc = myScore(), acc = tb ? Math.round(sc / tb * 100) : 0;
+  const tb = totalMarks(), sc = myScore();
+  let aN = 0, aD = 0; for (let q = 0; q < N(); q++) { if (isSkip(q)) continue; aD += isPf(q) ? 1 : qMax(q); if (recs[q]) aN += isPf(q) ? (recs[q].c[0] ? 1 : 0) : scoreOf(q); }
+  const acc = aD ? Math.round(aN / aD * 100) : 0;
   const cnt = { correct: 0, partial: 0, incorrect: 0, none: 0 };
   for (let q = 0; q < N(); q++) {
     if (isSkip(q)) continue;
     const r = recs[q], mx = qMax(q);
-    if (!r) cnt.none++; else { const s = scoreOf(q); cnt[s === mx ? 'correct' : s > 0 ? 'partial' : 'incorrect']++; }
+    if (!r) cnt.none++; else if (isPf(q)) cnt[r.c[0] ? 'correct' : 'incorrect']++; else { const s = scoreOf(q); cnt[s === mx ? 'correct' : s > 0 ? 'partial' : 'incorrect']++; }
   }
   let h = `<div class="big">${practice ? 'Practice finished! 💪' : ended ? 'Quiz finished! 🏁' : "You've finished! 🎉"}</div>
     <p>${practice ? 'Practice score' : 'Your score'}: <b>${fmt(sc)} / ${fmt(tb)}</b> · Accuracy ${acc}%</p>
@@ -395,6 +531,7 @@ function summary(ended) {
     ${meta.hw && !closedHw() ? `<button id="again" class="sec">Do it again (practice)</button>` : ''}
     <h3 style="margin:18px 0 4px">Review</h3>`;
   for (let q = 0; q < N(); q++) {
+    if (isPf(q)) { if (questions[q].li === 0) h += pfReview(q); continue; }
     const r = recs[q], ks = keys[q];
     h += `<div class="rv"><span class="muted">Q${q + 1}</span>${isSkip(q) ? ' <span class="pill wait">Skipped · not counted</span>' : ''}<div class="q">` + renderTpl(questions[q].tpl, i =>
       r && r.c[i] ? `<span class="chip ok">${esc(r.a[i])} ✓</span>`
@@ -418,7 +555,7 @@ async function start() {
     questions = toArr((await get(R('questions'))).val());
     keys = toArr((await get(R('keys'))).val()).map(k => toArr(k).map(toArr));
     const got = await Promise.all(questions.map((_, q) => get(R(`answers/${q}/${uid}`)).then(s => s.val())));
-    got.forEach((v, q) => { if (v) recs[q] = { a: toArr(v.a), c: toArr(v.c).map(Boolean), tries: v.tries || 0, done: !!v.done }; });
+    got.forEach((v, q) => { if (v) recs[q] = { a: toArr(v.a), c: toArr(v.c).map(Boolean), tries: v.tries || 0, done: !!v.done, x: v.x || null, s: +v.s || 0 }; });
     const me = (await get(R(`players/${uid}`))).val();
     if (me) { name = me.name; listen(); }
     else if (closedHw()) closedScreen();

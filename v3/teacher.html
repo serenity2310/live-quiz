@@ -127,6 +127,22 @@ th{color:var(--mut);font-weight:500}
 .acts{white-space:nowrap;text-align:right}
 #modal{position:fixed;inset:0;background:rgba(59,47,37,.55);display:flex;align-items:center;justify-content:center;z-index:30;padding:16px}
 #modal .box{background:#fff;border-radius:16px;padding:22px;max-width:520px;width:100%;max-height:92vh;overflow:auto}
+/* proofreading */
+.pf{line-height:1.85;white-space:normal}
+.qcard .pf{font-size:21px}
+.pf .pt{font-weight:700;color:var(--pd);margin-bottom:6px}
+.pfl{display:grid;grid-template-columns:2.2em minmax(0,1fr);column-gap:8px;padding:2px 8px;border-radius:10px}
+.pfl .no{color:var(--mut);text-align:right;font-weight:700}
+.pfl.dim{opacity:.4}
+.pfl.cur{background:#FFF4DC;box-shadow:inset 0 0 0 2px #FAC775}
+.pfk{grid-column:2;color:var(--green);font-weight:700;font-size:.8em;line-height:1.5}
+.pfb{grid-column:2;font-size:15px;line-height:1.5;margin:2px 0 6px}
+.pfb div{display:flex;align-items:center;gap:8px;margin:2px 0}
+.pfb i{display:block;height:12px;border-radius:6px;background:#E6DCCF;min-width:4px;flex:none}
+.pfb .good{color:var(--gd)}.pfb .good i{background:#8CC79D}
+.pfkey{background:#FBF7F1;border-radius:10px;padding:8px 12px;font-size:14px;max-height:220px;overflow:auto;line-height:1.6}
+#modal .box{position:relative}
+.mx{position:absolute;right:12px;top:10px;font-size:20px;color:var(--mut)}
 /* projector */
 body.proj #side{display:none}
 body.proj #main{padding:0}
@@ -241,6 +257,7 @@ import { firebaseConfig } from './config.js';
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import { getAuth, signInAnonymously, onAuthStateChanged, GoogleAuthProvider, signInWithPopup, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import { getDatabase, ref, set, update, get, onValue, remove, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
+import * as PF from './proof.js';
 
 const fb = initializeApp(firebaseConfig);
 const auth = getAuth(fb);
@@ -286,10 +303,11 @@ function parseCards(text) {
     let line = raw.replace(/\t+/g, ' ').trim();
     if (/^".*"$/.test(line)) line = line.slice(1, -1).replace(/""/g, '"').trim();
     if (!line) { blk = null; return; }
-    const m = line.match(/^(match|sort|unjumble|spell|bank|pic)\s*:\s*(.*)$/i);
+    const m = line.match(/^(match|sort|unjumble|spell|bank|pic|proof)\s*:\s*(.*)$/i);
     if (m) {
       blk = null;
       const d = m[1].toLowerCase(); let rest = m[2].trim(), w = null;
+      if (d === 'proof') { const c = { t: 'proof', line: li + 1, p: rest, rows: [] }; cards.push(c); blk = c; return; }
       if (d === 'bank') { const o = rest.split('|').map(s => s.trim()).filter(Boolean); bank = o.length ? o : null; return; }
       if (d === 'pic') { pic = rest || null; return; }
       rest = rest.replace(/\s*##\s*(\d+(?:\.\d+)?)\s*$/, (x, n) => { w = +n; return ''; });
@@ -301,6 +319,7 @@ function parseCards(text) {
       else { c.p = rest; c.rows = []; blk = c; }
       cards.push(c); return;
     }
+    if (blk && blk.t === 'proof') { blk.rows.push(line); return; }
     if (blk && (blk.t === 'match' || blk.t === 'spell') && line.includes('=') && plain(line)) { blk.rows.push(splitEq(line)); return; }
     if (blk && blk.t === 'sort' && line.includes(':') && plain(line)) { const i = line.indexOf(':'); blk.rows.push([line.slice(0, i).trim(), line.slice(i + 1).split(',').map(s => s.trim()).filter(Boolean)]); return; }
     blk = null;
@@ -342,6 +361,7 @@ const unjChunks = s => (s.includes('/') ? s.split('/') : s.split(/\s+/)).map(x =
 function cardToQ(c, pics) {
   const L = `Line ${c.line || '?'}: `, W = c.w || 1;
   let q, k;
+  if (c.t === 'proof') { const r = PF.toQuestions(c.p, c.rows || [], 'g'); return r.err ? { err: L + r.err } : { q: r.qs[0], k: r.ks[0], qs: r.qs, ks: r.ks }; }
   if (c.t === 'fill') {
     const t = tokenise(c.src);
     if (!t.k.length) return { err: L + 'no [blank] or {choice} found' };
@@ -389,7 +409,7 @@ function cardToQ(c, pics) {
 }
 function parse(text, pics) {
   const qs = [], ks = [], errors = [];
-  parseCards(text).forEach(c => { const r = cardToQ(c, pics); if (r.err) errors.push(r.err); else { qs.push(r.q); ks.push(r.k); } });
+  parseCards(text).forEach((c, ci) => { const r = cardToQ(c, pics); if (r.err) errors.push(r.err); else if (r.qs) r.qs.forEach((q, j) => { qs.push({ ...q, g: 'g' + ci }); ks.push(r.ks[j]); }); else { qs.push(r.q); ks.push(r.k); } });
   return { qs, ks, errors };
 }
 function serialize(cs) {
@@ -400,6 +420,7 @@ function serialize(cs) {
     const w = c.w && c.w !== 1 ? ' ##' + c.w : '';
     if (c.t === 'fill') out.push(c.src || '');
     else if (c.t === 'unj') out.push('Unjumble: ' + (c.s || '') + w);
+    else if (c.t === 'proof') { out.push('Proof:' + (c.p ? ' ' + c.p : '')); (c.rows || []).forEach(r => out.push(r)); out.push(''); }
     else {
       out.push({ match: 'Match:', sort: 'Sort:', spell: 'Spell:' }[c.t] + (c.p ? ' ' + c.p : '') + w);
       (c.rows || []).forEach(r => out.push(c.t === 'sort' ? `${r[0]}: ${(r[1] || []).join(', ')}` : `${r[0]} = ${r[1]}`));
@@ -419,7 +440,15 @@ const isOk = (typed, alts) => { const t = norm(typed); return t !== '' && alts.s
 /* ---------- data helpers ---------- */
 const N = () => questions.length;
 const wt = (q, i) => +(toArr(questions[q]?.w)[i]) || 1;
-const qMax = q => keys[q].reduce((s, _, i) => s + wt(q, i), 0);
+const isPf = q => questions[q]?.t === 'proof';
+const qMax = q => isPf(q) ? PF.MAX : keys[q].reduce((s, _, i) => s + wt(q, i), 0);
+/* accuracy counts right / wrong; for proofreading the score also depends on how sure the student was */
+const accP = (q, r) => isPf(q) ? (r.c[0] ? 1 : 0) : r.score, accM = q => isPf(q) ? 1 : qMax(q);
+const qLab = q => isPf(q) ? 'L' + (questions[q].li + 1) : 'Q' + (q + 1);
+const qPos = q => isPf(q) ? `Line ${questions[q].li + 1} of ${toArr(questions[q].P).length}` : `Question ${q + 1} of ${N()}`;
+const pfToks = q => toArr(toArr(questions[q].P)[questions[q].li]);
+const pfLab = (q, r) => r && r.x ? PF.label(pfToks(q), r.x) : (r?.a?.[0] || '—');
+const pfPill = (q, r) => `<span class="pill ${r.c[0] ? 'ok' : 'bad'}">${r.c[0] ? '✓' : '✗'} ${esc(pfLab(q, r))} · ${r.s || '?'}% sure${r.c[0] ? ' · +' + r.score : ''}</span>`;
 const skipList = () => String(state.skip || '').split(',').filter(x => x !== '').map(Number);
 const isSkip = q => skipList().includes(q);
 const totalMarks = () => keys.reduce((s, k, q) => s + (isSkip(q) ? 0 : qMax(q)), 0);
@@ -432,7 +461,9 @@ function rec(q, p) {
   if (!r) return null;
   const a = toArr(r.a);
   const c = keys[q].map((alts, i) => isOk(a[i], alts));
-  return { a, c, done: !!r.done, tries: r.tries || 0, score: c.reduce((s, ok, i) => s + (ok ? wt(q, i) : 0), 0) };
+  const o = { a, c, done: !!r.done, tries: r.tries || 0, x: r.x || null, s: +r.s || 0 };
+  o.score = isPf(q) ? PF.pts(c[0], o.s) : c.reduce((s, ok, i) => s + (ok ? wt(q, i) : 0), 0);
+  return o;
 }
 function status(q, p) {
   if (isSkip(q)) return 'skipped';
@@ -440,20 +471,21 @@ function status(q, p) {
   if (!r) return 'none';
   const fin = r.done || state.phase === 'ended' || (!studentMode() && (q < cur() || (q === cur() && state.phase === 'closed')));
   if (!fin) return 'answering';
+  if (isPf(q)) return r.c[0] ? 'correct' : 'incorrect';
   return r.score === qMax(q) ? 'correct' : r.score > 0 ? 'partial' : 'incorrect';
 }
 function scoreOf(p) { let s = 0; for (let q = 0; q < N(); q++) { if (isSkip(q)) continue; const r = rec(q, p); if (r) s += r.score; } return s; }
 function progressOf(p) { let d = 0; for (let q = 0; q < N(); q++) if (FINAL.includes(status(q, p))) d++; return d; }
 function accOf(p) {
   let s = 0, t = 0;
-  for (let q = 0; q < N(); q++) if (FINAL.includes(status(q, p))) { s += rec(q, p).score; t += qMax(q); }
+  for (let q = 0; q < N(); q++) if (FINAL.includes(status(q, p))) { s += accP(q, rec(q, p)); t += accM(q); }
   return t ? Math.round(s / t * 100) : null;
 }
 function qStats(q) {
   const o = { correct: 0, partial: 0, incorrect: 0, none: 0, answering: 0, pts: 0, max: 0 };
   for (const p of Object.keys(players)) {
     const st = status(q, p); o[st] = (o[st] || 0) + 1;
-    if (FINAL.includes(st)) { o.pts += rec(q, p).score; o.max += qMax(q); }
+    if (FINAL.includes(st)) { o.pts += accP(q, rec(q, p)); o.max += accM(q); }
   }
   o.acc = o.max ? Math.round(o.pts / o.max * 100) : null;
   return o;
@@ -580,7 +612,8 @@ document.addEventListener('click', async ev => {
 /* ---------- modal ---------- */
 const closeModal = () => $('modal').classList.add('hidden');
 $('modal').addEventListener('click', e => { if (e.target.id === 'modal' || e.target.closest('[data-close]')) closeModal(); });
-function openModal(html) { $('mbox').innerHTML = html; $('modal').classList.remove('hidden'); }
+function openModal(html) { $('mbox').innerHTML = '<button type="button" class="x mx" data-close aria-label="Close" title="Close">✕</button>' + html; $('modal').classList.remove('hidden'); }
+document.addEventListener('keydown', e => { if (e.key !== 'Escape') return; if (!$('modal').classList.contains('hidden')) closeModal(); else if (ui.qr) { ui.qr = false; render(); } });
 function classChoices(e) {
   if (e.kind === 'private') return [e.student].filter(Boolean);
   const l = levelOfCls(e.cls), set = new Set(LEVEL_CLASSES[l] || []); if (e.cls) set.add(e.cls.toUpperCase());
@@ -618,13 +651,14 @@ function assignDialog(id, e, r) {
 
 /* ---------- visual question editor ---------- */
 let cards = [], selC = 0, formPics = {}, edTab = 'ed', chipData = [], selChip = -1;
-const KIND = { fill: 'Fill in the blanks', mc: 'Multiple choice', match: 'Match up', sort: 'Group sort', unj: 'Unjumble', spell: 'Spell the word' };
+const KIND = { fill: 'Fill in the blanks', mc: 'Multiple choice', match: 'Match up', sort: 'Group sort', unj: 'Unjumble', spell: 'Spell the word', proof: 'Proofreading' };
 const isMcSrc = s => { const t = tokenise(s); return t.b.length === 1 && t.b[0].t === 'c'; };
 const kindOf = c => c.t === 'fill' ? (c.ui || (isMcSrc(c.src) ? 'mc' : 'fill')) : c.t;
-const marksOf = r => r.q ? r.k.reduce((s, _, j) => s + (r.q.w ? r.q.w[j] : 1), 0) : 0;
+const marksOf = r => r.qs ? r.qs.length * PF.MAX : r.q ? r.k.reduce((s, _, j) => s + (r.q.w ? r.q.w[j] : 1), 0) : 0;
 function snip(c) {
   if (c.t === 'fill') return (c.src || '').replace(/\[([^\]|#]*)[^\]]*\]/g, (m, a) => `[${a.trim()}]`).replace(/\{[^}]*\}/g, '{…}').replace(/\s*##\s*\d+(?:\.\d+)?/g, '') || '(empty)';
   if (c.t === 'unj') return c.s || '(empty)';
+  if (c.t === 'proof') return (c.rows || []).length ? (c.p ? c.p + ': ' : '') + c.rows[0] : '(empty)';
   return (c.rows || []).map(r => c.t === 'sort' ? r[0] : r[0] + ' = ' + r[1]).join(' · ') || '(empty)';
 }
 function countText(r) {
@@ -660,6 +694,7 @@ function renderEditor() {
   let h = `<div class="edh"><b>Question ${selC + 1} · ${KIND[k]}</b><span><button type="button" class="plain sm" data-ca="up" aria-label="Move up">↑</button><button type="button" class="plain sm" data-ca="down" aria-label="Move down">↓</button><button type="button" class="plain sm" data-ca="dup">Copy</button><button type="button" class="warn sm" data-ca="del" aria-label="Delete">✕</button></span></div>`;
   if (k === 'fill') h += `<div class="edtool"><button type="button" class="sm" data-mk="f">Make blank</button><button type="button" class="sec sm" data-mk="c">Make dropdown</button><span class="muted" style="font-size:13px">Select words (or double-click a word), then press a button. Click a blank to edit it.</span></div><div id="ce" class="ce" contenteditable="true" spellcheck="false"></div><div id="cpanel"></div>`;
   else if (k === 'mc') h += mcHtml(c);
+  else if (k === 'proof') h += pfEdHtml(c);
   else if (k === 'unj') h += `<label class="muted">Correct sentence</label><input type="text" id="unjS" value="${esc(c.s || '')}" placeholder="She told me that she would visit her grandmother the following week."><p class="muted" style="font-size:13px">The words are mixed up for students. To keep words together, use / e.g. She told me / that / she would visit / her grandmother.</p><div class="chunks">${unjChunks(c.s || '').map(x => `<span>${esc(x)}</span>`).join('')}</div>`;
   else h += rowsHtml(c);
   h += `<p id="edErr" class="err">${r.err ? '⚠ ' + esc(r.err.replace(/^Line \S+: /, '')) : ''}</p>`;
@@ -785,6 +820,26 @@ function mcHtml(c) {
 }
 function mcSync() { const c = cards[selC]; c.src = mcSrc(c._mc); changed(); }
 
+/* proofreading passage */
+const pfKeyList = c => (c.rows || []).map((row, i) => { const L = PF.parseLine(row); return `<div>${i + 1}. ${L.err ? `<span class="err">⚠ ${esc(L.err)}</span>` : esc(L.key)}</div>`; }).join('') || '<span class="muted">The answer for each line shows here.</span>';
+function pfEdHtml(c) {
+  return `<label class="muted">Title <span class="opt">(optional)</span></label><input type="text" id="pfT" value="${esc(c.p || '')}" placeholder="The bilby (P6)" style="margin-bottom:10px">
+    <label class="muted">Passage: keep the original lines, one line per line. Write the mistake as {wrong => right}.</label>
+    <textarea id="pfX" spellcheck="false" wrap="off" style="white-space:pre;overflow-x:auto;min-height:230px;font:15px/1.6 Consolas,monospace;margin-top:4px" placeholder="The bilby is a small animal with large pointy {ear => ears}&#10;and a banded {tale => tail}. They have long pointed snouts">${esc((c.rows || []).join('\n'))}</textarea>
+    <p class="muted" style="font-size:13px;margin:6px 0">{tale => tail} change a word · {^ => a} missing word · {was => } extra word · {learn => learning / to learn} more than one answer · a line with no { } has no mistake</p>
+    <div id="pfK" class="pfkey">${pfKeyList(c)}</div>
+    ${(c.rows || []).length ? '' : '<p style="margin:8px 0 0"><button type="button" class="sec sm" data-pfs="1">Use example: The bilby</button><button type="button" class="sec sm" data-pfs="2">Use example: Peter Parker</button></p>'}`;
+}
+$('edMain').addEventListener('input', e => {
+  const c = cards[selC], x = e.target; if (!c || c.t !== 'proof') return;
+  if (x.id === 'pfT') { c.p = x.value.trim(); changed(); }
+  else if (x.id === 'pfX') { c.rows = x.value.split(/\r?\n/).map(s => s.trim()).filter(Boolean); changed(); $('pfK').innerHTML = pfKeyList(c); }
+});
+$('edMain').addEventListener('click', e => {
+  const c = cards[selC], b = e.target.closest('[data-pfs]'); if (!c || !b) return;
+  const s = parseCards(b.dataset.pfs === '1' ? PF.SAMPLE : PF.SAMPLE2)[0]; c.p = s.p; c.rows = s.rows; syncSrc(); renderEditor();
+});
+
 /* match / sort / spell rows */
 function rowsHtml(c) {
   const rows = c.rows || (c.rows = []);
@@ -831,6 +886,7 @@ function setHtml(c, k) {
   if (k === 'fill') h += `<label>Word bank <span class="opt">(optional)</span><input type="text" id="edBank" value="${esc((c.bank || []).join(' | '))}" placeholder="at | in | on"></label><p class="muted" style="font-size:12px;margin:-6px 0 12px">Students drag words into the blanks instead of typing. Separate words with | . The answers are added for you; add a few wrong words too.</p>
     <label>Marks for every blank${wSel('edWall', '', true)}</label>`;
   else if (k === 'mc') h += `<label>Marks${wSel('edMcW', c._mc ? c._mc.w : 1)}</label>`;
+  else if (k === 'proof') return h + '<p class="muted" style="font-size:13px;line-height:1.5">Each line of the passage is one question. Students tap the wrong word, choose Change, Add or Delete, type the correction and say how sure they are.<br><br><b>Right:</b> +1 (50% sure), +2 (80%), +3 (100%)<br><b>Wrong:</b> 0<br><br>Reports count accuracy by right or wrong. One try for each line.</p>';
   else h += `<label>Marks for each ${k === 'unj' ? 'sentence' : k === 'sort' ? 'item' : k === 'match' ? 'pair' : 'word'}${wSel('edW', c.w || 1)}</label>`;
   h += '<div style="font-size:13px;color:var(--mut)">Picture</div>';
   h += c.pic && formPics[c.pic] ? `<img class="thumb" src="${formPics[c.pic]}" alt="Question picture"><button type="button" class="plain sm" id="edPicX">Remove picture</button>` : `<button type="button" class="sec sm" id="edPic">+ Picture</button>`;
@@ -853,6 +909,7 @@ $('edSet').addEventListener('change', async e => {
       if (!c.pic) delete c.pic;
       if (to === 'fill' || to === 'mc') Object.assign(c, { t: 'fill', src: '', ui: to });
       else if (to === 'unj') Object.assign(c, { t: 'unj', s: '' });
+      else if (to === 'proof') Object.assign(c, { t: 'proof', p: '', rows: [] });
       else Object.assign(c, { t: to, p: '', rows: to === 'sort' ? [['', []], ['', []]] : to === 'match' ? [['', ''], ['', ''], ['', '']] : [['', '']] });
     }
     syncSrc(); renderEditor(); return;
@@ -905,6 +962,13 @@ Unjumble: She told me / that / she would visit / her grandmother.
 - Spell the word (students put the letters in order):
 Spell: instructions (optional)
 clue = word
+- Proofreading passage (each line has one mistake, or none). Keep the passage's original line breaks, one line per line, and end the passage with a blank line:
+Proof: title (optional)
+The bilby is a small animal with large pointy {ear => ears}
+One day, he {^ => was} bitten by a spider.   (a missing word)
+He wanted {to => } going home.   (an extra word: nothing after =>)
+She likes {learn => learning / to learn} English.   (more than one accepted answer)
+  Do not number the lines; leave out the answer column.
 
 RULES
 - Blanks from the same sentence stay on one line; different sentences go on different lines.
@@ -929,7 +993,7 @@ function showPreview() {
   if (r.errors.length) h += '<p class="err">' + r.errors.map(esc).join('<br>') + '</p>';
   const nb = r.ks.reduce((s, k) => s + k.length, 0), nm = r.qs.reduce((s, q, qi) => s + r.ks[qi].reduce((t, _, i) => t + (q.w ? q.w[i] : 1), 0), 0);
   h += `<p class="muted">${countText(r)}</p>`;
-  h += r.qs.map((q, qi) => `<div style="border-top:1px solid var(--line2);padding-top:6px"><span class="muted">Q${qi + 1}</span><div class="q" style="font-size:17px">` +
+  h += r.qs.map((q, qi) => q.t === 'proof' ? `<div style="border-top:1px solid var(--line2);padding-top:6px"><span class="muted">${q.li === 0 ? '🔍 ' + esc(q.p) + ' · ' : ''}L${q.li + 1}</span> <span class="pill wait">Proofreading</span><div class="q" style="font-size:17px;line-height:1.7">${esc(q.tpl)}<br><span class="pill ${q.kt.startsWith('✓') ? 'wait' : 'ok'}">${esc(q.kt)}</span></div></div>` : `<div style="border-top:1px solid var(--line2);padding-top:6px"><span class="muted">Q${qi + 1}</span><div class="q" style="font-size:17px">` +
     renderTpl(q.tpl, i => (q.b[i].t === 'c'
       ? `<span class="blank" style="font-weight:500">${q.b[i].o.map(o => r.ks[qi][i].includes(o) ? `<b style="color:var(--green)">${esc(o)}</b>` : esc(o)).join(' / ')}</span>`
       : `<span class="blank">${esc(r.ks[qi][i].join(' / '))}</span>`) + (q.w && q.w[i] !== 1 ? `<sup class="muted">${q.w[i]}m</sup>` : '')) + (q.mc ? ' <span class="pill wait">MC</span>' : q.t ? ` <span class="pill wait">${KIND[q.t]}</span>` : '') + (q.bank ? `<div class="muted" style="font-size:14px">Word bank: ${q.bank.map(esc).join(' · ')}</div>` : '') + (q.img ? `<img class="thumb" src="${q.img}" alt="">` : '') + '</div></div>').join('');
@@ -1146,7 +1210,7 @@ async function act(a, arg) {
     }
     else if (a === 'skip') {
       const q = cur(), last = q === N() - 1;
-      if (!confirm(`Skip Question ${q + 1}? It won't count in scores or reports.` + (last ? ' This is the last question, so the quiz will end.' : ''))) return;
+      if (!confirm(`Skip ${isPf(q) ? 'line ' + (questions[q].li + 1) : 'Question ' + (q + 1)}? It won't count in scores or reports.` + (last ? ' This is the last question, so the quiz will end.' : ''))) return;
       const sk = [...new Set([...skipList(), q])].sort((x, y) => x - y).join(',');
       await keyOff();
       await setState(last ? q : q + 1, last ? 'ended' : 'open', sk);
@@ -1212,8 +1276,9 @@ function flowButtons() {
   else if (ph !== 'ended') {
     if (!studentMode()) {
       if (ph === 'open') b.push(`<button data-act="show">Show responses</button>`);
-      b.push(`<button class="sec" data-act="skip">Skip question</button>`);
-      if (!last) b.push(`<button class="sec" data-act="next">Next question →</button>`);
+      const sameP = !last && isPf(cur()) && isPf(cur() + 1) && questions[cur() + 1].g === questions[cur()].g;
+      b.push(`<button class="sec" data-act="skip">Skip ${isPf(cur()) ? 'line' : 'question'}</button>`);
+      if (!last) b.push(`<button class="sec" data-act="next">Next ${sameP ? 'line' : 'question'} →</button>`);
       else if (ph === 'closed') b.push(`<button data-act="finish">Finish quiz</button>`);
     }
     b.push(`<button class="warn" data-act="end">${meta.hw ? 'Close homework' : 'End quiz'}</button>`);
@@ -1239,7 +1304,30 @@ function statBoxes(o) {
     <div class="stat" style="background:#F09BAD;color:#5A1420"><b>${o.incorrect}</b>Incorrect</div>
     <div class="stat" style="background:#C6BEB4;color:#3B2F25"><b>${o.none + o.answering}</b>No answer</div></div>`;
 }
+function pfBars(q, colour) {
+  const c = {};
+  for (const p of Object.keys(players)) { const r = rec(q, p); if (!r) continue; const l = pfLab(q, r); (c[l] = c[l] || { n: 0, ok: r.c[0] }).n++; }
+  const rows = Object.entries(c).sort((a, b) => b[1].n - a[1].n).slice(0, 5);
+  if (!rows.length) return '';
+  const max = Math.max(...rows.map(r => r[1].n));
+  return `<div class="pfb">${rows.map(([l, v]) => `<div class="${colour && v.ok ? 'good' : ''}"><i style="width:${Math.round(v.n / max * 160)}px"></i>${esc(l)} · ${v.n}${colour && v.ok ? ' ✓' : ''}</div>`).join('')}</div>`;
+}
+/* the whole passage, with this question's line highlighted */
+function pfHtml(q, withKey) {
+  const Q = questions[q], rows = toArr(Q.P).map(toArr), base = q - Q.li;
+  const bars = VIEW === 'teacher' || display.answers, colour = VIEW === 'teacher' || withKey;
+  let h = `<div class="pf"><div class="pt">🔍 ${esc(Q.p)}</div>`;
+  rows.forEach((toks, i) => {
+    const here = i === Q.li;
+    h += `<div class="pfl${here ? ' cur' : ' dim'}"><span class="no">${i + 1}</span><span>${esc(toks.join(' '))}</span>`;
+    if (here && withKey) h += `<div class="pfk">Answer: ${esc(Q.kt)}</div>`;
+    if (here && bars) h += pfBars(base + i, colour);
+    h += '</div>';
+  });
+  return h + '</div>';
+}
 function qText(q, withKey) {
+  if (isPf(q)) return pfHtml(q, withKey);
   const B = toArr(questions[q].b), Q = questions[q];
   return (Q.img ? `<img class="qimg" src="${Q.img}" alt="">` : '') + (Q.bank ? `<div class="muted" style="font-size:.7em;line-height:1.5;margin-bottom:6px">Word bank: ${toArr(Q.bank).map(esc).join(' · ')}</div>` : '') + renderTpl(questions[q].tpl, i => {
     if (questions[q].mc) return `<span class="blank">&nbsp;</span>`;
@@ -1272,7 +1360,7 @@ function chart() {
   if (avg != null) s += `<line x1="${L}" x2="${W - 10}" y1="${y(avg)}" y2="${y(avg)}" stroke="var(--blue)" stroke-dasharray="6 5"/>`;
   if (pts.length > 1) s += `<polyline fill="none" stroke="var(--pd)" stroke-width="3" points="${pts.map(p => p[0] + ',' + p[1]).join(' ')}"/>`;
   pts.forEach(p => { s += `<circle cx="${p[0]}" cy="${p[1]}" r="5" fill="${p[2] >= 80 ? 'var(--green)' : p[2] >= 50 ? 'var(--yel)' : 'var(--red)'}"/>`; });
-  for (let q = 0; q < n; q++) if (!isSkip(q) && (n <= 20 || q % 2 === 0)) s += `<text x="${x(q)}" y="${H - 8}" text-anchor="middle" style="font-size:11px;fill:var(--mut)">Q${q + 1}</text>`;
+  for (let q = 0; q < n; q++) if (!isSkip(q) && (n <= 20 || q % 2 === 0)) s += `<text x="${x(q)}" y="${H - 8}" text-anchor="middle" style="font-size:11px;fill:var(--mut)">${qLab(q)}</text>`;
   return s + '</svg>' + (avg != null ? `<div class="muted" style="font-size:13px"><span style="color:var(--blue)">- - -</span> class average ${avg}%</div>` : '');
 }
 function confetti() {
@@ -1321,8 +1409,8 @@ function liveStats(q) {
   for (const p of Object.keys(players)) {
     const r = rec(q, p);
     if (!r) { o.none++; continue; }
-    const mx = qMax(q); o.pts += r.score; o.max += mx;
-    o[r.score === mx ? 'correct' : r.score > 0 ? 'partial' : 'incorrect']++;
+    const mx = qMax(q); o.pts += accP(q, r); o.max += accM(q);
+    o[isPf(q) ? (r.c[0] ? 'correct' : 'incorrect') : r.score === mx ? 'correct' : r.score > 0 ? 'partial' : 'incorrect']++;
   }
   o.acc = o.max ? Math.round(o.pts / o.max * 100) : null;
   return o;
@@ -1331,9 +1419,9 @@ const partLabel = (q, j) => { const Q = questions[q], L = Q.t === 'match' ? Q.L 
 function respBlock(q, list) {
   const o = liveStats(q);
   const cards = list.map(([p]) => { const r = rec(q, p); if (!r) return ''; const mx = qMax(q);
-    const cls = r.score === mx ? 'ok' : r.score > 0 ? 'part' : 'bad';
+    const cls = isPf(q) ? (r.c[0] ? 'ok' : 'bad') : r.score === mx ? 'ok' : r.score > 0 ? 'part' : 'bad';
     const Q = questions[q], nOk = r.c.filter(Boolean).length;
-    const body = !display.answers ? '● ● ●' : (Q.t === 'match' || Q.t === 'sort') ? `<b>${nOk} / ${r.c.length} correct</b><br>${r.c.map(ok => ok ? '✓' : '✗').join(' ')}` : r.a.map(x => esc(x || '—')).join(' / ');
+    const body = !display.answers ? '● ● ●' : Q.t === 'proof' ? `${esc(pfLab(q, r))}<small style="display:inline;margin-left:6px">${r.s}%</small>` : (Q.t === 'match' || Q.t === 'sort') ? `<b>${nOk} / ${r.c.length} correct</b><br>${r.c.map(ok => ok ? '✓' : '✗').join(' ')}` : r.a.map(x => esc(x || '—')).join(' / ');
     return `<div class="acard ${cls}">${body}${display.names ? `<small>${esc(players[p].name)}</small>` : ''}</div>`; }).join('');
   return `<div class="card" style="margin-top:14px"><div style="display:flex;gap:16px;align-items:center;flex-wrap:wrap">${donut(o.acc)}${statBoxes(o)}</div>
     <div class="acards">${cards || '<span class="muted">No answers yet.</span>'}</div></div>`;
@@ -1368,10 +1456,10 @@ function renderProjector() {
   }
   if (studentMode()) {
     const done = list.filter(([p]) => progressOf(p) === N()).length;
-    const pick = `<div class="row" style="margin-bottom:12px"><div><span class="muted" style="font-size:13px">Show a question:</span> <button class="tog${ui.pq < 0 ? ' on' : ''}" data-act="pq" data-arg="-1">Progress</button>${questions.map((_, i) => `<button class="tog${ui.pq === i ? ' on' : ''}" data-act="pq" data-arg="${i}">Q${i + 1}</button>`).join('')}</div></div>`;
+    const pick = `<div class="row" style="margin-bottom:12px"><div><span class="muted" style="font-size:13px">Show a question:</span> <button class="tog${ui.pq < 0 ? ' on' : ''}" data-act="pq" data-arg="-1">Progress</button>${questions.map((_, i) => `<button class="tog${ui.pq === i ? ' on' : ''}" data-act="pq" data-arg="${i}">${qLab(i)}</button>`).join('')}</div></div>`;
     if (ui.pq >= 0 && ui.pq < N()) {
       const q = ui.pq;
-      $('pjTitle').textContent = `${meta.title} · Question ${q + 1} of ${N()}`;
+      $('pjTitle').textContent = `${meta.title} · ${qPos(q)}`;
       h = pick + `<div class="pj"><div><div class="qcard">${qText(q, display.key)}${tiles(q, display.key, true)}</div>${respBlock(q, list)}</div>
         <div class="side" style="text-align:center"><div class="muted" style="font-size:14px">Finished</div><div style="font-size:40px;font-weight:700">${done} / ${list.length}</div></div></div>
         <div class="row" style="margin-top:12px"><div>${flowButtons()}${qrBtn()}</div><div>${toggles()}</div></div>`;
@@ -1388,7 +1476,7 @@ function renderProjector() {
   }
   const q = cur(), o = liveStats(q);
   const answered = o.correct + o.partial + o.incorrect;
-  $('pjTitle').textContent = `${meta.title} · Question ${q + 1} of ${N()}`;
+  $('pjTitle').textContent = `${meta.title} · ${qPos(q)}`;
   const side = `<div style="text-align:center"><div class="muted" style="font-size:14px">Answered</div><div style="font-size:40px;font-weight:700;margin:2px 0">${answered} / ${list.length}</div></div>
     <div class="bar" style="margin:8px 0 12px;height:10px"><div style="height:10px;width:${list.length ? answered / list.length * 100 : 0}%;background:var(--p)"></div></div>` +
     (display.names
@@ -1407,7 +1495,7 @@ function gridVal(p) {
   if (ui.gcol === 'score') return scoreOf(p);
   const q = ui.gcol, st = status(q, p);
   if (!FINAL.includes(st)) return -1;
-  return rec(q, p).score / qMax(q);
+  return accP(q, rec(q, p)) / accM(q);
 }
 function renderTeacher() {
   const ph = state.phase, list = plist(), q = cur();
@@ -1415,7 +1503,7 @@ function renderTeacher() {
     : ph === 'ended' ? (meta.hw ? 'Homework closed' : 'Quiz ended')
     : meta.hw ? `Homework · ${meta.due ? 'due ' + dateStr(meta.due) + ' (11:59 pm HK)' : 'no deadline'}${meta.due && Date.now() > meta.due ? ' · deadline passed' : ''}`
     : studentMode() ? 'Student-paced · in progress'
-    : `Question ${q + 1} of ${N()} · ${ph === 'open' ? 'answering open' : 'responses shown'}`;
+    : `${qPos(q)} · ${ph === 'open' ? 'answering open' : 'responses shown'}`;
   let h = `<div class="card"><div class="row"><div><b style="font-size:18px">${esc(meta.title)}</b> <span class="muted">· ${meta.hw ? 'Homework' : studentMode() ? 'Student-paced' : 'Teacher-paced'}${meta.cls ? ' · ' + esc(meta.cls) : ''} · Room ${roomId}</span></div>
       <div>${meta.hw ? '' : '<button class="sec" data-act="projector">Open projector view ↗</button>'}<button class="sec" data-act="csv">Export CSV</button></div></div>
     <p style="margin:10px 0 4px">Student link:</p><div class="row"><div class="link" style="flex:1">${esc(joinUrl())}</div><button class="sec" data-act="copy">Copy link</button></div></div>`;
@@ -1432,7 +1520,7 @@ function renderTeacher() {
       <select id="sortSel"><option value="join"${ui.sort === 'join' ? ' selected' : ''}>Join order</option><option value="acc"${ui.sort === 'acc' ? ' selected' : ''}>Lowest accuracy first</option></select></div></div>
       <table><tr><th>#</th><th>Name</th><th>Answer</th><th>Accuracy</th><th>Score</th><th></th></tr>
       ${list.filter(([p]) => keep(p)).map(([p], i) => { const r = rec(q, p), st = status(q, p);
-        const cell = !r ? '<span class="pill wait">not yet</span>' : r.c.map((ok, j) => `<span class="pill ${ok ? 'ok' : (st === 'answering' ? 'part' : 'bad')}">${ok ? '✓' : '✗'} ${partLabel(q, j)}${esc(r.a[j] || '(empty)')}</span>`).join('') + (r.tries ? `<span class="muted" style="font-size:12px">try ${r.tries}${st === 'answering' ? ' · trying again' : ''}</span>` : '');
+        const cell = !r ? '<span class="pill wait">not yet</span>' : isPf(q) ? pfPill(q, r) : r.c.map((ok, j) => `<span class="pill ${ok ? 'ok' : (st === 'answering' ? 'part' : 'bad')}">${ok ? '✓' : '✗'} ${partLabel(q, j)}${esc(r.a[j] || '(empty)')}</span>`).join('') + (r.tries ? `<span class="muted" style="font-size:12px">try ${r.tries}${st === 'answering' ? ' · trying again' : ''}</span>` : '');
         const a = accOf(p);
         return `<tr><td>${i + 1}</td><td>${esc(players[p].name)}</td><td>${cell}</td><td>${a == null ? '–' : a + '%'}</td><td><b>${fmt(scoreOf(p))}</b></td><td>${kick(p)}</td></tr>`; }).join('') || '<tr><td colspan="6" class="muted">No students here.</td></tr>'}</table></div>`;
   } else if (studentMode() && ph !== 'lobby' && ph !== 'ended') {
@@ -1446,7 +1534,7 @@ function renderTeacher() {
 
   if (ph !== 'lobby') {
     const cell = (q2, p) => { const st = status(q2, p), r = rec(q2, p);
-      if (st === 'correct') return '<div class="cell ok">✓</div>';
+      if (st === 'correct') return `<div class="cell ok">✓${isPf(q2) ? ` +${r.score}` : ''}</div>`;
       if (st === 'partial') return `<div class="cell part">${fmt(r.score)}/${fmt(qMax(q2))}</div>`;
       if (st === 'incorrect') return '<div class="cell bad">✗</div>';
       if (st === 'answering') return '<div class="cell wait">✎</div>';
@@ -1454,10 +1542,10 @@ function renderTeacher() {
     let rows = list;
     if (ui.gcol !== null && ui.gcol !== undefined) rows = [...list].sort((a, b) => (gridVal(b[0]) - gridVal(a[0])) * ui.gdir || String(players[a[0]].name).localeCompare(String(players[b[0]].name)));
     const arrow = c => ui.gcol === c ? (ui.gdir === 1 ? ' ▼' : ' ▲') : '';
-    h += `<div class="card"><div class="row"><h2 style="margin:0">Report</h2><span class="muted">${skipList().length ? `Skipped: ${skipList().map(x => 'Q' + (x + 1)).join(', ')} · ` : ''}Class accuracy: ${classAcc() ?? '–'}${classAcc() == null ? '' : '%'}</span></div>
+    h += `<div class="card"><div class="row"><h2 style="margin:0">Report</h2><span class="muted">${skipList().length ? `Skipped: ${skipList().map(qLab).join(', ')} · ` : ''}Class accuracy: ${classAcc() ?? '–'}${classAcc() == null ? '' : '%'}</span></div>
       ${ph === 'ended' || meta.hw ? `<div style="margin:8px 0">${chart()}</div>` : ''}
       <p class="muted" style="font-size:13px;margin:4px 0">Click a column heading to sort (first click: highest first).</p>
-      <div class="scroll"><table class="grid"><tr><th>Student</th>${questions.map((_, i) => isSkip(i) ? '' : `<th class="s" data-act="gsort" data-arg="${i}">Q${i + 1}${arrow(i)}</th>`).join('')}<th class="s" data-act="gsort" data-arg="score">Score${arrow('score')}</th><th></th></tr>
+      <div class="scroll"><table class="grid"><tr><th>Student</th>${questions.map((_, i) => isSkip(i) ? '' : `<th class="s" data-act="gsort" data-arg="${i}">${qLab(i)}${arrow(i)}</th>`).join('')}<th class="s" data-act="gsort" data-arg="score">Score${arrow('score')}</th><th></th></tr>
       ${rows.map(([p]) => `<tr><td>${esc(players[p].name)}</td>${questions.map((_, i) => isSkip(i) ? '' : `<td>${cell(i, p)}</td>`).join('')}<td><b>${fmt(scoreOf(p))}</b>/${fmt(totalMarks())}</td><td>${kick(p)}</td></tr>`).join('')}
       <tr><td class="muted">Accuracy</td>${questions.map((_, i) => { if (isSkip(i)) return ''; const a = qStats(i).acc; return `<td class="muted">${a == null ? '–' : a + '%'}</td>`; }).join('')}<td></td><td></td></tr></table></div></div>`;
   }
@@ -1467,11 +1555,11 @@ function renderTeacher() {
 /* ---------- CSV ---------- */
 function exportCsv() {
   const head = ['Name', 'Total', 'Out of', 'Accuracy %'];
-  for (let q = 0; q < N(); q++) if (!isSkip(q)) head.push(`Q${q + 1} (/${fmt(qMax(q))})`);
-  for (let q = 0; q < N(); q++) if (!isSkip(q)) head.push(`Q${q + 1} answers`);
+  for (let q = 0; q < N(); q++) if (!isSkip(q)) head.push(`${qLab(q)} (/${fmt(qMax(q))})`);
+  for (let q = 0; q < N(); q++) if (!isSkip(q)) head.push(`${qLab(q)} answers`);
   const rows = plist().map(([p, v]) => {
     const sc = [], ty = [];
-    for (let q = 0; q < N(); q++) { if (isSkip(q)) continue; const r = rec(q, p); sc.push(r ? fmt(r.score) : ''); ty.push(r ? r.a.join(' | ') : ''); }
+    for (let q = 0; q < N(); q++) { if (isSkip(q)) continue; const r = rec(q, p); sc.push(r ? fmt(r.score) : ''); ty.push(r ? (isPf(q) ? pfLab(q, r) + ' (' + r.s + '% sure)' : r.a.join(' | ')) : ''); }
     return [v.name, fmt(scoreOf(p)), fmt(totalMarks()), accOf(p) ?? '', ...sc, ...ty];
   });
   const csv = '\uFEFF' + [head, ...rows].map(r => r.map(c => '"' + String(c).replace(/"/g, '""') + '"').join(',')).join('\r\n');
