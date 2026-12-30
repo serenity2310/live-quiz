@@ -39,6 +39,7 @@ button.sm{font-size:13px;padding:6px 11px;margin:2px}
 button:disabled{opacity:.45;cursor:default}
 input[type=text],input[type=date],textarea,select{font:inherit;font-size:15px;padding:8px 10px;border:1.5px solid var(--line);border-radius:10px;width:100%;background:#fff;color:var(--ink)}
 select{width:auto}
+.wsel{display:inline-flex;align-items:center;gap:6px;vertical-align:middle}.wsel .wcust{width:90px;font:inherit;font-size:15px;padding:7px 8px;border:1.5px solid var(--line);border-radius:10px;background:#fff;color:var(--ink)}.wsel .wcust[hidden]{display:none}
 input::placeholder,textarea::placeholder{color:#CFC4B6;opacity:1}
 textarea{min-height:220px;font-family:Consolas,monospace;font-size:14px;line-height:1.5}
 label{cursor:pointer}
@@ -622,7 +623,7 @@ const isMcSrc = s => { const t = tokenise(s); return t.b.length === 1 && t.b[0].
 const kindOf = c => c.t === 'fill' ? (c.ui || (isMcSrc(c.src) ? 'mc' : 'fill')) : c.t;
 const marksOf = r => r.q ? r.k.reduce((s, _, j) => s + (r.q.w ? r.q.w[j] : 1), 0) : 0;
 function snip(c) {
-  if (c.t === 'fill') return (c.src || '').replace(/\[([^\]|#]*)[^\]]*\]/g, '[$1]').replace(/\{[^}]*\}/g, '{…}').replace(/##\d+/g, '') || '(empty)';
+  if (c.t === 'fill') return (c.src || '').replace(/\[([^\]|#]*)[^\]]*\]/g, (m, a) => `[${a.trim()}]`).replace(/\{[^}]*\}/g, '{…}').replace(/\s*##\s*\d+(?:\.\d+)?/g, '') || '(empty)';
   if (c.t === 'unj') return c.s || '(empty)';
   return (c.rows || []).map(r => c.t === 'sort' ? r[0] : r[0] + ' = ' + r[1]).join(' · ') || '(empty)';
 }
@@ -712,7 +713,24 @@ function makeChip(kind, quiet) {
   cards[selC].src = ceText(ce); changed(); openChip(i);
 }
 function refreshChip(i) { const el = $('ce').querySelector(`[data-ci="${i}"]`); if (el) { el.className = 'chp' + (chipData[i].t === 'c' ? ' c' : '') + ' sel'; el.innerHTML = chipLabel(chipData[i]); } cards[selC].src = ceText($('ce')); changed(); }
-const wSel = (id, v) => `<select id="${id}" style="width:auto">${[1, 2, 3, 4, 5].map(n => `<option${+v === n ? ' selected' : ''}>${n}</option>`).join('')}</select>`;
+/* marks picker: 1–3 plus 'Custom…' for any other mark (e.g. 0.5, 1.5) */
+const W_STD = [1, 2, 3];
+const wOpts = (v, keep) => { const n = +v, extra = v !== '' && v != null && n > 0 && !W_STD.includes(n) ? `<option value="${n}" selected>${n}</option>` : '';
+  return (keep ? '<option value="">Keep as set</option>' : '') + W_STD.map(x => `<option${!keep && n === x ? ' selected' : ''}>${x}</option>`).join('') + extra + '<option value="custom">Custom…</option>'; };
+const wSel = (id, v, keep) => `<span class="wsel"><select id="${id}" style="width:auto" data-prev="${keep ? '' : (+v > 0 ? +v : 1)}">${wOpts(v, keep)}</select><input type="number" class="wcust" data-for="${id}" min="0.5" step="0.5" placeholder="e.g. 0.5" aria-label="Custom marks" hidden></span>`;
+document.addEventListener('change', e => { const x = e.target;
+  if (x.tagName === 'SELECT' && x.value === 'custom' && x.parentElement?.classList.contains('wsel')) {
+    e.stopPropagation(); const inp = x.nextElementSibling; x.value = x.dataset.prev ?? x.options[0].value; inp.hidden = false; inp.value = ''; inp.focus(); return; }
+  if (x.classList?.contains('wcust')) { e.stopPropagation(); const n = Math.round(parseFloat(x.value) * 100) / 100, sel = x.previousElementSibling;
+    if (!(n > 0 && n <= 100)) { x.focus(); return; }
+    x.hidden = true; let o = [...sel.options].find(o => o.value !== '' && +o.value === n && o.value !== 'custom');
+    if (!o) { [...sel.options].forEach(o => { if (o.value !== '' && o.value !== 'custom' && !W_STD.includes(+o.value)) o.remove(); }); o = new Option(String(n), String(n)); sel.insertBefore(o, sel.querySelector('option[value="custom"]')); }
+    sel.value = o.value; sel.dataset.prev = o.value; sel.dispatchEvent(new Event('change', { bubbles: true })); return; }
+  if (x.tagName === 'SELECT' && x.parentElement?.classList.contains('wsel')) x.dataset.prev = x.value;
+}, true);
+document.addEventListener('keydown', e => { const x = e.target; if (x.classList?.contains('wcust') && e.key === 'Enter') { e.preventDefault(); x.blur(); } }, true);
+document.addEventListener('focusout', e => { const x = e.target; if (x.classList?.contains('wcust') && x.value === '') x.hidden = true; }, true);
+document.addEventListener('focusin', e => { const x = e.target; if (x.tagName === 'SELECT' && x.parentElement?.classList.contains('wsel')) x.dataset.prev = x.value; }, true);
 function openChip(i) {
   selChip = i; const d = chipData[i];
   $('ce').querySelectorAll('[data-ci]').forEach(x => x.classList.toggle('sel', +x.dataset.ci === i));
@@ -811,7 +829,7 @@ $('edMain').addEventListener('click', e => {
 function setHtml(c, k) {
   let h = `<label>Question type<select id="edType">${Object.entries(KIND).map(([v, l]) => `<option value="${v}"${v === k ? ' selected' : ''}>${l}</option>`).join('')}</select></label>`;
   if (k === 'fill') h += `<label>Word bank <span class="opt">(optional)</span><input type="text" id="edBank" value="${esc((c.bank || []).join(' | '))}" placeholder="at | in | on"></label><p class="muted" style="font-size:12px;margin:-6px 0 12px">Students drag words into the blanks instead of typing. Separate words with | . The answers are added for you; add a few wrong words too.</p>
-    <label>Marks for every blank<select id="edWall"><option value="">Keep as set</option>${[1, 2, 3, 4, 5].map(n => `<option>${n}</option>`).join('')}</select></label>`;
+    <label>Marks for every blank${wSel('edWall', '', true)}</label>`;
   else if (k === 'mc') h += `<label>Marks${wSel('edMcW', c._mc ? c._mc.w : 1)}</label>`;
   else h += `<label>Marks for each ${k === 'unj' ? 'sentence' : k === 'sort' ? 'item' : k === 'match' ? 'pair' : 'word'}${wSel('edW', c.w || 1)}</label>`;
   h += '<div style="font-size:13px;color:var(--mut)">Picture</div>';
