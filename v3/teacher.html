@@ -131,8 +131,8 @@ th{color:var(--mut);font-weight:500}
 .pf{line-height:1.85;white-space:normal}
 .qcard .pf{font-size:21px}
 .pf .pt{font-weight:700;color:var(--pd);margin-bottom:6px}
-.pfl{display:grid;grid-template-columns:2.2em minmax(0,1fr);column-gap:8px;padding:2px 8px;border-radius:10px}
-.pfl .no{color:var(--mut);text-align:right;font-weight:700}
+.pfl{display:grid;grid-template-columns:4.4em minmax(0,1fr);column-gap:8px;padding:2px 8px;border-radius:10px}
+.pfl .no{color:var(--mut);text-align:right;font-weight:700;white-space:nowrap}
 .pfl.dim{opacity:.4}
 .pfl.cur{background:#FFF4DC;box-shadow:inset 0 0 0 2px #FAC775}
 .pfk{grid-column:2;color:var(--green);font-weight:700;font-size:.8em;line-height:1.5}
@@ -238,7 +238,7 @@ body.proj #main{padding:0}
       <p style="margin:6px 0">One question per line · blank: [answer] or [became|had become] · choices: {yourself|*himself|herself} · only one { } in a line = MC tiles · new line inside a question: // · marks: ##2 · word bank: Bank: at | in | on · Match: then 'word = meaning' lines · Sort: then 'Group: item, item' lines · Unjumble: sentence · Spell: then 'clue = word' lines · a blank line ends a block · Pic: lines link pictures (added in Edit questions)</p></details>
       <textarea id="src" placeholder="1. She was born [in] 2010.&#10;Incredibly, (10) [at] the age of 31, he [became|had become] the CEO of the company. ##2&#10;&#10;Match:&#10;excited = 感到興奮&#10;exciting = 令人興奮"></textarea>
     </div>
-    <p><label><input type="checkbox" id="cs"> Capital letters must match</label></p>
+    <p><label><input type="checkbox" id="cs"> Capital letters must match</label><br><label><input type="checkbox" id="pfn"> Proofreading: show students how many mistakes each line has, e.g. [2]</label></p>
     <button id="btnPrev" class="sec">Preview</button><span id="saveBtns"><button id="btnSave" class="sec">Save to library</button><button id="btnSaveNew" class="sec hidden">Save as a new copy</button></span><button id="btnCreate" disabled>Create room</button>
     <span id="saveMsg" class="muted"></span>
     <div id="prevOut"></div>
@@ -443,12 +443,13 @@ const wt = (q, i) => +(toArr(questions[q]?.w)[i]) || 1;
 const isPf = q => questions[q]?.t === 'proof';
 const qMax = q => isPf(q) ? PF.MAX : keys[q].reduce((s, _, i) => s + wt(q, i), 0);
 /* accuracy counts right / wrong; for proofreading the score also depends on how sure the student was */
-const accP = (q, r) => isPf(q) ? (r.c[0] ? 1 : 0) : r.score, accM = q => isPf(q) ? 1 : qMax(q);
+const pfSt = r => r.f === 1 ? 'correct' : r.f > 0 ? 'partial' : 'incorrect';
+const accP = (q, r) => isPf(q) ? r.f : r.score, accM = q => isPf(q) ? 1 : qMax(q);
 const qLab = q => isPf(q) ? 'L' + (questions[q].li + 1) : 'Q' + (q + 1);
 const qPos = q => isPf(q) ? `Line ${questions[q].li + 1} of ${toArr(questions[q].P).length}` : `Question ${q + 1} of ${N()}`;
-const pfToks = q => toArr(toArr(questions[q].P)[questions[q].li]);
+const pfToks = q => PF.qToks(questions[q]);
 const pfLab = (q, r) => r && r.x ? PF.label(pfToks(q), r.x) : (r?.a?.[0] || '—');
-const pfPill = (q, r) => `<span class="pill ${r.c[0] ? 'ok' : 'bad'}">${r.c[0] ? '✓' : '✗'} ${esc(pfLab(q, r))} · ${r.s || '?'}% sure${r.c[0] ? ' · +' + r.score : ''}</span>`;
+const pfPill = (q, r) => { const st = pfSt(r); return `<span class="pill ${{ correct: 'ok', partial: 'part', incorrect: 'bad' }[st]}">${{ correct: '✓', partial: '◐', incorrect: '✗' }[st]} ${esc(pfLab(q, r))} · ${r.s || '?'}% sure${r.f > 0 ? ' · +' + r.score : ''}</span>`; };
 const skipList = () => String(state.skip || '').split(',').filter(x => x !== '').map(Number);
 const isSkip = q => skipList().includes(q);
 const totalMarks = () => keys.reduce((s, k, q) => s + (isSkip(q) ? 0 : qMax(q)), 0);
@@ -462,7 +463,8 @@ function rec(q, p) {
   const a = toArr(r.a);
   const c = keys[q].map((alts, i) => isOk(a[i], alts));
   const o = { a, c, done: !!r.done, tries: r.tries || 0, x: r.x || null, s: +r.s || 0 };
-  o.score = isPf(q) ? PF.pts(c[0], o.s) : c.reduce((s, ok, i) => s + (ok ? wt(q, i) : 0), 0);
+  if (isPf(q)) { o.f = 'mk' in questions[q] ? PF.qGrade(questions[q], o.x) : (c[0] ? 1 : 0); o.c = [o.f === 1]; }
+  o.score = isPf(q) ? PF.pts(o.f, o.s) : c.reduce((s, ok, i) => s + (ok ? wt(q, i) : 0), 0);
   return o;
 }
 function status(q, p) {
@@ -471,7 +473,7 @@ function status(q, p) {
   if (!r) return 'none';
   const fin = r.done || state.phase === 'ended' || (!studentMode() && (q < cur() || (q === cur() && state.phase === 'closed')));
   if (!fin) return 'answering';
-  if (isPf(q)) return r.c[0] ? 'correct' : 'incorrect';
+  if (isPf(q)) return pfSt(r);
   return r.score === qMax(q) ? 'correct' : r.score > 0 ? 'partial' : 'incorrect';
 }
 function scoreOf(p) { let s = 0; for (let q = 0; q < N(); q++) { if (isSkip(q)) continue; const r = rec(q, p); if (r) s += r.score; } return s; }
@@ -604,7 +606,7 @@ document.addEventListener('click', async ev => {
   } else if (act === 'start' || act === 'assign') {
     const r = parse(e.src || '', e.pics);
     if (r.errors.length || !r.qs.length) { alert('This quiz has problems. Press “Edit” to check the preview.'); return; }
-    if (act === 'start') pickClass(e, cls => createRoom(e.title || 'Quiz', !!e.cs, e.mode === 'student' ? 'student' : 'teacher', r, { qid: id, cls }));
+    if (act === 'start') pickClass(e, cls => createRoom(e.title || 'Quiz', !!e.cs, e.mode === 'student' ? 'student' : 'teacher', r, { qid: id, cls, pfn: !!e.pfn }));
     else assignDialog(id, e, r);
   }
 });
@@ -640,7 +642,7 @@ function assignDialog(id, e, r) {
     const due = $('aNo').checked ? null : ($('aDue').value ? hkDue($('aDue').value) : null);
     if (!$('aNo').checked && !due) { alert('Please choose a date, or tick “No deadline”.'); return; }
     $('aGo').disabled = true;
-    const rid = await createRoom(e.title || 'Quiz', !!e.cs, 'student', r, { qid: id, cls: $('aCls') ? $('aCls').value : '', hw: true, due });
+    const rid = await createRoom(e.title || 'Quiz', !!e.cs, 'student', r, { qid: id, cls: $('aCls') ? $('aCls').value : '', hw: true, due, pfn: !!e.pfn });
     if (!rid) { $('aGo').disabled = false; return; }
     $('aGo').classList.add('hidden');
     $('aOut').innerHTML = `<p><b>Homework link</b>${due ? ' · due ' + dateStr(due) : ' · no deadline'}</p><div class="link">${esc(joinUrl(rid))}</div><div id="aQr" style="margin:8px 0"></div>
@@ -824,9 +826,9 @@ function mcSync() { const c = cards[selC]; c.src = mcSrc(c._mc); changed(); }
 const pfKeyList = c => (c.rows || []).map((row, i) => { const L = PF.parseLine(row); return `<div>${i + 1}. ${L.err ? `<span class="err">⚠ ${esc(L.err)}</span>` : esc(L.key)}</div>`; }).join('') || '<span class="muted">The answer for each line shows here.</span>';
 function pfEdHtml(c) {
   return `<label class="muted">Title <span class="opt">(optional)</span></label><input type="text" id="pfT" value="${esc(c.p || '')}" placeholder="The bilby (P6)" style="margin-bottom:10px">
-    <label class="muted">Passage: keep the original lines, one line per line. Write the mistake as {wrong => right}.</label>
+    <label class="muted">Passage or sentences: one line per line, without question numbers. Write each mistake as {wrong => right}.</label>
     <textarea id="pfX" spellcheck="false" wrap="off" style="white-space:pre;overflow-x:auto;min-height:230px;font:15px/1.6 Consolas,monospace;margin-top:4px" placeholder="The bilby is a small animal with large pointy {ear => ears}&#10;and a banded {tale => tail}. They have long pointed snouts">${esc((c.rows || []).join('\n'))}</textarea>
-    <p class="muted" style="font-size:13px;margin:6px 0">{tale => tail} change a word · {^ => a} missing word · {was => } extra word · {learn => learning / to learn} more than one answer · a line with no { } has no mistake</p>
+    <p class="muted" style="font-size:13px;margin:6px 0">{tale => tail} change a word · {^ => a} missing word · {was => } extra word · {learn => learning / to learn} more than one answer · a line can have several { }, or none · word in the wrong place: <b>home {^ => yesterday}, … cooking {yesterday => }</b> (counts as one mistake: move)</p>
     <div id="pfK" class="pfkey">${pfKeyList(c)}</div>
     ${(c.rows || []).length ? '' : '<p style="margin:8px 0 0"><button type="button" class="sec sm" data-pfs="1">Use example: The bilby</button><button type="button" class="sec sm" data-pfs="2">Use example: Peter Parker</button></p>'}`;
 }
@@ -886,7 +888,7 @@ function setHtml(c, k) {
   if (k === 'fill') h += `<label>Word bank <span class="opt">(optional)</span><input type="text" id="edBank" value="${esc((c.bank || []).join(' | '))}" placeholder="at | in | on"></label><p class="muted" style="font-size:12px;margin:-6px 0 12px">Students drag words into the blanks instead of typing. Separate words with | . The answers are added for you; add a few wrong words too.</p>
     <label>Marks for every blank${wSel('edWall', '', true)}</label>`;
   else if (k === 'mc') h += `<label>Marks${wSel('edMcW', c._mc ? c._mc.w : 1)}</label>`;
-  else if (k === 'proof') return h + '<p class="muted" style="font-size:13px;line-height:1.5">Each line of the passage is one question. Students tap the wrong word, choose Change, Add or Delete, type the correction and say how sure they are.<br><br><b>Right:</b> +1 (50% sure), +2 (80%), +3 (100%)<br><b>Wrong:</b> 0<br><br>Reports count accuracy by right or wrong. One try for each line.</p>';
+  else if (k === 'proof') return h + '<p class="muted" style="font-size:13px;line-height:1.5">Each line is one question. Students tap the wrong word, choose Change, Add, Delete or Move, type the correction and say how sure they are. They can fix several words in one line before submitting.<br><br><b>Right:</b> +1 (50% sure), +2 (80%), +3 (100%)<br><b>Wrong:</b> 0<br><b>Line with 2 mistakes, 1 fixed:</b> half the points. A wrong extra change cancels one fixed mistake.<br><br>One try for each line. To show students how many mistakes each line has, tick the box under the questions.</p>';
   else h += `<label>Marks for each ${k === 'unj' ? 'sentence' : k === 'sort' ? 'item' : k === 'match' ? 'pair' : 'word'}${wSel('edW', c.w || 1)}</label>`;
   h += '<div style="font-size:13px;color:var(--mut)">Picture</div>';
   h += c.pic && formPics[c.pic] ? `<img class="thumb" src="${formPics[c.pic]}" alt="Question picture"><button type="button" class="plain sm" id="edPicX">Remove picture</button>` : `<button type="button" class="sec sm" id="edPic">+ Picture</button>`;
@@ -962,12 +964,14 @@ Unjumble: She told me / that / she would visit / her grandmother.
 - Spell the word (students put the letters in order):
 Spell: instructions (optional)
 clue = word
-- Proofreading passage (each line has one mistake, or none). Keep the passage's original line breaks, one line per line, and end the passage with a blank line:
+- Proofreading passage or sentences (each line can have one or more mistakes, or none). Keep the original line breaks, one line per line, and end it with a blank line:
 Proof: title (optional)
 The bilby is a small animal with large pointy {ear => ears}
 One day, he {^ => was} bitten by a spider.   (a missing word)
 He wanted {to => } going home.   (an extra word: nothing after =>)
 She likes {learn => learning / to learn} English.   (more than one accepted answer)
+When you {will => } see Tommy tomorrow, he will {^ => be} playing tennis.   (two mistakes in one line)
+When I arrived home {^ => yesterday}, my mother was cooking {yesterday => }.   (a word in the wrong place)
   Do not number the lines; leave out the answer column.
 
 RULES
@@ -1029,7 +1033,7 @@ function fillForm(id) {
   $('stu').value = e.student || ''; $('lvl').value = e.level || ''; $('topicP').value = e.kind === 'private' ? e.topic || '' : '';
   $('title').value = e.title || ''; titleTouched = !!e.title && e.title !== autoTitle(e);
   document.querySelector(`input[name=mode][value=${e.mode === 'student' ? 'student' : 'teacher'}]`).checked = true;
-  $('src').value = e.src || ''; $('cs').checked = !!e.cs;
+  $('src').value = e.src || ''; $('cs').checked = !!e.cs; $('pfn').checked = !!e.pfn;
   formPics = { ...(e.pics || {}) }; selC = 0;
   syncKind(); formState(); showPreview(); setTab('ed');
 }
@@ -1042,7 +1046,7 @@ function formState() {
 $('btnClear').onclick = () => {
   editingId = ''; titleTouched = false;
   ['cls', 'book', 'page', 'topicC', 'stu', 'lvl', 'topicP', 'title', 'src'].forEach(i => $(i).value = '');
-  $('cs').checked = false; $('prevOut').innerHTML = ''; formPics = {}; selC = 0; formState(); setTab('ed');
+  $('cs').checked = false; $('pfn').checked = false; $('prevOut').innerHTML = ''; formPics = {}; selC = 0; formState(); setTab('ed');
 };
 const newId = () => 'q' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 async function saveBank(asNew) {
@@ -1053,7 +1057,7 @@ async function saveBank(asNew) {
   if (t.kind === 'class' && !t.cls) { alert('Please fill in the class.'); return; }
   if (t.kind === 'private' && !t.student) { alert('Please fill in the student name.'); return; }
   const id = (!asNew && editingId) || newId();
-  const e = { ...t, title: $('title').value.trim() || autoTitle(t), src: $('src').value, cs: $('cs').checked,
+  const e = { ...t, title: $('title').value.trim() || autoTitle(t), src: $('src').value, cs: $('cs').checked, pfn: $('pfn').checked,
     mode: document.querySelector('input[name=mode]:checked').value, n: r.qs.length, updated: serverTimestamp() };
   const pics = usedPics(); if (Object.keys(pics).length) e.pics = pics;
   try {
@@ -1068,7 +1072,7 @@ $('btnCreate').onclick = () => {
   const r = showPreview();
   if (r.errors.length || !r.qs.length) { alert('Please fix the problems in the preview first.'); return; }
   const t = tagsFromForm();
-  createRoom($('title').value.trim() || 'Quiz', $('cs').checked, document.querySelector('input[name=mode]:checked').value, r, { qid: editingId || '', cls: t.kind === 'class' ? t.cls : t.student });
+  createRoom($('title').value.trim() || 'Quiz', $('cs').checked, document.querySelector('input[name=mode]:checked').value, r, { qid: editingId || '', cls: t.kind === 'class' ? t.cls : t.student, pfn: $('pfn').checked });
 };
 function startData() {
   dataOff.forEach(f => f()); dataOff = [];
@@ -1084,6 +1088,7 @@ async function createRoom(title, cs, mode, r, o = {}) {
   let id = ''; for (let i = 0; i < 7; i++) id += ch[Math.floor(Math.random() * ch.length)];
   $('btnCreate').disabled = true;
   const m = { owner: uid, title, cs, mode, created: serverTimestamp() };
+  if (o.pfn) m.pfn = true;
   if (o.qid) m.qid = o.qid; if (o.cls) m.cls = o.cls; if (o.hw) m.hw = true; if (o.due) m.due = o.due;
   try {
     await set(ref(db, `rooms/${id}/meta`), m);
@@ -1259,6 +1264,7 @@ async function createRoomSilently(r) {
   const ch = 'abcdefghjkmnpqrstuvwxyz23456789';
   let id = ''; for (let i = 0; i < 7; i++) id += ch[Math.floor(Math.random() * ch.length)];
   const m = { owner: uid, title: meta.title, cs: !!meta.cs, mode: meta.mode || 'teacher', created: serverTimestamp() };
+  if (meta.pfn) m.pfn = true;
   if (meta.qid) m.qid = meta.qid; if (meta.cls) m.cls = meta.cls;
   await set(ref(db, `rooms/${id}/meta`), m);
   await update(ref(db, `rooms/${id}`), { questions: r.qs, keys: r.ks, state: { current: '', phase: 'lobby' }, display: { names: false, answers: false, key: false } });
@@ -1306,7 +1312,7 @@ function statBoxes(o) {
 }
 function pfBars(q, colour) {
   const c = {};
-  for (const p of Object.keys(players)) { const r = rec(q, p); if (!r) continue; const l = pfLab(q, r); (c[l] = c[l] || { n: 0, ok: r.c[0] }).n++; }
+  for (const p of Object.keys(players)) { const r = rec(q, p); if (!r) continue; const l = pfLab(q, r); (c[l] = c[l] || { n: 0, ok: r.f === 1 }).n++; }
   const rows = Object.entries(c).sort((a, b) => b[1].n - a[1].n).slice(0, 5);
   if (!rows.length) return '';
   const max = Math.max(...rows.map(r => r[1].n));
@@ -1319,7 +1325,8 @@ function pfHtml(q, withKey) {
   let h = `<div class="pf"><div class="pt">🔍 ${esc(Q.p)}</div>`;
   rows.forEach((toks, i) => {
     const here = i === Q.li;
-    h += `<div class="pfl${here ? ' cur' : ' dim'}"><span class="no">${i + 1}</span><span>${esc(toks.join(' '))}</span>`;
+    const cnt = 'mk' in questions[base + i] && (VIEW === 'teacher' || meta.pfn) ? ` <small style="color:var(--pd)">[${questions[base + i].mk}]</small>` : '';
+    h += `<div class="pfl${here ? ' cur' : ' dim'}"><span class="no">${i + 1}${cnt}</span><span>${esc(toks.join(' '))}</span>`;
     if (here && withKey) h += `<div class="pfk">Answer: ${esc(Q.kt)}</div>`;
     if (here && bars) h += pfBars(base + i, colour);
     h += '</div>';
@@ -1410,7 +1417,7 @@ function liveStats(q) {
     const r = rec(q, p);
     if (!r) { o.none++; continue; }
     const mx = qMax(q); o.pts += accP(q, r); o.max += accM(q);
-    o[isPf(q) ? (r.c[0] ? 'correct' : 'incorrect') : r.score === mx ? 'correct' : r.score > 0 ? 'partial' : 'incorrect']++;
+    o[isPf(q) ? pfSt(r) : r.score === mx ? 'correct' : r.score > 0 ? 'partial' : 'incorrect']++;
   }
   o.acc = o.max ? Math.round(o.pts / o.max * 100) : null;
   return o;
@@ -1419,7 +1426,7 @@ const partLabel = (q, j) => { const Q = questions[q], L = Q.t === 'match' ? Q.L 
 function respBlock(q, list) {
   const o = liveStats(q);
   const cards = list.map(([p]) => { const r = rec(q, p); if (!r) return ''; const mx = qMax(q);
-    const cls = isPf(q) ? (r.c[0] ? 'ok' : 'bad') : r.score === mx ? 'ok' : r.score > 0 ? 'part' : 'bad';
+    const cls = isPf(q) ? { correct: 'ok', partial: 'part', incorrect: 'bad' }[pfSt(r)] : r.score === mx ? 'ok' : r.score > 0 ? 'part' : 'bad';
     const Q = questions[q], nOk = r.c.filter(Boolean).length;
     const body = !display.answers ? '● ● ●' : Q.t === 'proof' ? `${esc(pfLab(q, r))}<small style="display:inline;margin-left:6px">${r.s}%</small>` : (Q.t === 'match' || Q.t === 'sort') ? `<b>${nOk} / ${r.c.length} correct</b><br>${r.c.map(ok => ok ? '✓' : '✗').join(' ')}` : r.a.map(x => esc(x || '—')).join(' / ');
     return `<div class="acard ${cls}">${body}${display.names ? `<small>${esc(players[p].name)}</small>` : ''}</div>`; }).join('');
