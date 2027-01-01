@@ -117,13 +117,6 @@ th{color:var(--mut);font-weight:500}
 .login{max-width:460px;margin:40px auto;text-align:center}
 .chips span{display:inline-flex;align-items:center;gap:6px;background:var(--soft);color:var(--pd);border-radius:16px;padding:5px 12px;margin:4px;font-weight:500}
 .x{background:none;border:0;color:var(--rd);font-size:16px;padding:0 2px;margin:0;line-height:1;cursor:pointer}
-.libwrap{display:flex;gap:18px;align-items:flex-start;flex-wrap:wrap}
-.folders{flex:0 0 210px;background:#fff;border:1px solid var(--line);border-radius:14px;padding:10px;display:flex;flex-direction:column;gap:2px}
-.folders .h{padding:10px 10px 4px;font-size:12px;font-weight:600;letter-spacing:.06em;color:var(--mut)}
-.fd{display:flex;align-items:center;gap:8px;padding:7px 10px;border-radius:8px;background:none;border:0;margin:0;color:var(--ink);font-weight:500;text-align:left;width:100%}
-.fd:hover{background:var(--line2)}.fd.on{background:var(--soft);color:var(--pd);font-weight:600}
-.fd small{color:var(--mut);font-weight:400}
-.libmain{flex:1;min-width:320px}
 .acts{white-space:nowrap;text-align:right}
 #modal{position:fixed;inset:0;background:rgba(59,47,37,.55);display:flex;align-items:center;justify-content:center;z-index:30;padding:16px}
 #modal .box{background:#fff;border-radius:16px;padding:22px;max-width:520px;width:100%;max-height:92vh;overflow:auto}
@@ -157,7 +150,31 @@ body.proj #main{padding:0}
 .mus button{margin:0;padding:6px 10px;font-size:13px;background:#fff;color:var(--pd)}
 .tmus{display:flex;flex-wrap:wrap;align-items:center;gap:12px;font-size:13px}.tmus select{font-size:13px;padding:5px 6px}.tmus input[type=range]{width:110px;accent-color:var(--pd);vertical-align:middle}
 @media(max-width:900px){.shell{flex-direction:column}#side{width:auto;height:auto;position:static;flex-direction:row;flex-wrap:wrap;flex:0 0 auto;align-items:center;padding:5px 12px;gap:2px}.logo{padding:3px 8px;font-size:16px;gap:8px}.logo img{width:26px;height:26px}#side .nav{width:auto;padding:5px 10px;font-size:14px;gap:6px}#side .nav svg{width:16px;height:16px}#side .create{margin:0 6px 0 2px;padding:5px 12px}.acts{white-space:normal;min-width:150px}.acts button{margin:2px}.f4{grid-template-columns:repeat(2,minmax(0,1fr))}.pj{grid-template-columns:1fr}.stats{grid-template-columns:repeat(2,minmax(0,1fr))}#main{padding:16px}}
-@media(max-width:560px){#pgLibrary th:nth-child(3),#pgLibrary th:nth-child(4),#libRows td:nth-child(3),#libRows td:nth-child(4),#homeRecent td:nth-child(3),#homeRecent td:nth-child(4){display:none}}
+/* library list */
+.subnav{display:flex;flex-direction:column;gap:1px;margin:0 0 4px 44px}
+.snav{font-size:14px;color:var(--mut);text-decoration:none;padding:4px 10px;border-radius:8px;font-weight:500}
+.snav:hover{background:var(--line2);color:var(--ink)}.snav.on{background:var(--soft);color:var(--pd);font-weight:600}
+.lchips{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 10px}
+.lchip{font-size:15px;font-weight:600;padding:2px 11px;line-height:1.5;border-radius:999px;border:1.5px solid var(--line);background:#fff;color:var(--ink);text-decoration:none}
+.lchip:hover{border-color:var(--p)}.lchip.on{background:var(--p);border-color:var(--p);color:#fff}
+.lbar{display:flex;gap:8px;align-items:center;margin:0 0 12px}.lbar input{flex:1;min-width:0}.lbar button{margin:0;white-space:nowrap}
+.lcard{padding:4px 16px 8px}
+.lgrp{display:flex;align-items:center;gap:8px;width:100%;background:none;border:0;border-bottom:1px solid var(--line2);border-radius:0;padding:11px 2px;margin:0;color:var(--ink);font-size:15px;font-weight:600;text-align:left}
+.lgrp:hover{color:var(--pd)}.lgrp small{color:var(--mut);font-weight:400;font-size:14px}
+.lgrp svg{flex:none;transition:transform .15s}.lgrp[aria-expanded=true] svg{transform:rotate(90deg)}
+.lrow{display:grid;grid-template-columns:minmax(0,440px) auto minmax(110px,1fr);gap:12px;align-items:center;padding:9px 2px 9px 26px;border-bottom:1px solid var(--line2)}
+.lrow.flat{padding-left:2px}
+.lpre{font-size:12.5px;color:var(--pd);font-weight:500}
+.lbig{font-size:16px;font-weight:600;overflow-wrap:anywhere}
+.lsub{font-size:12px;color:var(--mut);margin-top:2px}
+.lacts{display:flex;align-items:center;gap:2px;white-space:nowrap}.lacts button.sm{margin:0 2px}
+.ib{background:none;border:0;color:var(--mut);padding:6px;margin:0;border-radius:8px;display:inline-flex}
+.ib:hover{background:var(--line2);color:var(--ink)}.ib.del:hover{color:var(--rd);background:var(--rl)}
+.lmeta{font-size:12px;color:var(--mut);line-height:1.5;text-align:right}.lmeta span{display:block}
+.lempty{padding:14px 2px}
+@media(max-width:900px){.subnav{display:none}}
+@media(max-width:700px){.lrow{grid-template-columns:minmax(0,1fr);gap:6px;padding-left:8px}.lrow.flat{padding-left:2px}.lmeta{text-align:left}.lmeta span{display:inline}.lmeta span+span::before{content:' · '}.lacts{flex-wrap:wrap}}
+@media(max-width:560px){.lbar{flex-wrap:wrap}.lbar input{flex-basis:100%}}
 </style>
 </head>
 <body>
@@ -167,6 +184,7 @@ body.proj #main{padding:0}
   <a class="nav create" href="#create">+ Create</a>
   <a class="nav" href="#home" data-pg="home"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 11l9-8 9 8v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/></svg>Home</a>
   <a class="nav" href="#library" data-pg="library"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 5h16M4 12h16M4 19h16"/></svg>Library</a>
+  <div class="subnav" id="libSub"></div>
   <a class="nav" href="#reports" data-pg="reports"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M5 20V11M12 20V5M19 20v-6"/></svg>Reports</a>
   <div style="flex:1"></div>
   <div id="setMenu" class="hidden"></div>
@@ -190,10 +208,10 @@ body.proj #main{padding:0}
 </section>
 
 <section id="pgLibrary" class="pg hidden">
-  <div class="row" style="margin-bottom:14px"><h1 style="margin:0">Library</h1><input type="text" id="libQ" placeholder="Search title, topic or question" style="max-width:340px"></div>
-  <div class="libwrap"><div class="folders" id="folders"></div>
-  <div class="libmain card"><div class="row"><h2 style="margin:0" id="libHead">All activities</h2><select id="libSort"><option value="recent">Sort: Most recent</option><option value="title">Sort: Title</option></select></div>
-  <div class="scroll"><table><thead><tr><th>Title</th><th>Level · played with</th><th>Plays</th><th>Last modified</th><th style="text-align:right">Actions</th></tr></thead><tbody id="libRows"></tbody></table></div></div></div>
+  <h1 style="margin:0 0 12px">Library</h1>
+  <nav class="lchips" id="lchips" aria-label="Level"></nav>
+  <div class="lbar"><input type="text" id="libQ" placeholder="Search title, topic or question" aria-label="Search"><select id="libSort" aria-label="Sort"><option value="recent">Most recent</option><option value="title">Title</option></select><button class="plain sm" id="libAll">Expand all</button></div>
+  <div class="card lcard" id="libList"></div>
 </section>
 
 <section id="pgReports" class="pg hidden">
@@ -508,17 +526,28 @@ const joinUrl = (id = roomId) => new URL('join.html?room=' + id, location.href).
 /* ---------- pages ---------- */
 let bank = {}, sessions = {}, editingId = '', titleTouched = false, dataOff = [];
 const signedIn = () => !!(auth.currentUser && !auth.currentUser.isAnonymous);
-let libFolder = '';
+let libFolder = '', lastPg = '';
+/* Library level folders: '' = all, 'lvl:P4' … , 'priv' = other students, 'lvl:None' = no level */
+const LIB_FOLDERS = ['lvl:P4', 'lvl:P5', 'lvl:P6', 'lvl:S1', 'lvl:S2', 'priv', 'lvl:None'];
+const folderHash = f => '#library' + (f === 'priv' ? '/other' : f === 'lvl:None' ? '/none' : f ? '/' + f.slice(4) : '');
+const hashFolder = s => !s ? '' : s === 'other' ? 'priv' : s === 'none' ? 'lvl:None' : 'lvl:' + s.toUpperCase();
+function libFolderList() {
+  const extra = [...new Set(Object.values(bank).map(folderOf))].filter(f => !LIB_FOLDERS.includes(f)).sort();
+  const l = LIB_FOLDERS.slice(); l.splice(l.indexOf('priv'), 0, ...extra); return l;
+}
 function showPage() {
   if (roomId) return;
   $('modal').classList.add('hidden');
-  let pg = (location.hash || '').slice(1) || (signedIn() ? 'home' : 'create');
+  const h = (location.hash || '').slice(1), [base, sub] = h.split('/');
+  let pg = base || (signedIn() ? 'home' : 'create');
   if (!signedIn() && pg !== 'create') pg = 'create';
+  if (pg === 'library') { const f = hashFolder(sub); if (f !== libFolder) { libFolder = f; openG.clear(); } }
   ['pgHome', 'pgLibrary', 'pgReports', 'setup'].forEach(id => $(id).classList.add('hidden'));
   $({ home: 'pgHome', library: 'pgLibrary', reports: 'pgReports', create: 'setup' }[pg] || 'pgHome').classList.remove('hidden');
   document.querySelectorAll('#side [data-pg]').forEach(a => a.classList.toggle('on', a.dataset.pg === pg));
+  $('libSub').innerHTML = signedIn() ? libFolderList().map(f => `<a class="snav${pg === 'library' && libFolder === f ? ' on' : ''}" href="${folderHash(f)}">${esc(folderName(f))}</a>`).join('') : '';
   if (pg === 'home') renderHome(); else if (pg === 'library') renderLib(); else if (pg === 'reports') renderReports();
-  window.scrollTo(0, 0);
+  if (h !== lastPg) { lastPg = h; window.scrollTo(0, 0); }
 }
 window.addEventListener('hashchange', () => { if (roomId) { location.href = 'teacher.html' + location.hash; return; } showPage(); });
 $('btnSet').onclick = () => {
@@ -563,35 +592,96 @@ document.addEventListener('click', async e => {
   const c = e.target.closest('[data-copy]'); if (!c) return;
   try { await navigator.clipboard.writeText(joinUrl(c.dataset.copy)); c.textContent = 'Copied ✓'; } catch { prompt('Copy this link:', joinUrl(c.dataset.copy)); }
 });
-function playsOf(qid) { const l = sessList().filter(([, s]) => s.qid === qid); return { n: l.length, cls: [...new Set(l.map(([, s]) => s.cls).filter(Boolean))] }; }
-function libRow(id, e) {
-  const pl = playsOf(id), f = folderOf(e);
-  const lab = (e.kind === 'private' ? e.student : levelOfCls(e.cls) || 'Other') + (pl.cls.length ? ' · ' + pl.cls.join(', ') : (e.kind === 'class' && e.cls ? ' · ' + e.cls : ''));
-  return `<tr><td><div style="font-weight:600">${esc(e.title || 'Untitled')}</div><div class="muted" style="font-size:12px;margin-top:3px">${e.n || 0} question(s) · ${e.mode === 'student' ? 'Student-paced' : 'Teacher-paced'}</div></td>
-    <td><span class="tag">${esc(lab)}</span></td><td>${pl.n}</td><td class="muted">${dateStr(e.updated)}</td>
-    <td class="acts"><button class="sm" data-bk="start" data-id="${id}">▶ Start</button><button class="sec sm" data-bk="assign" data-id="${id}">Assign</button><button class="plain sm" data-bk="edit" data-id="${id}">Edit</button><button class="plain sm" data-bk="dup" data-id="${id}" title="Duplicate">Copy</button><button class="warn sm" data-bk="del" data-id="${id}" aria-label="Delete">✕</button></td></tr>`;
+function playsOf(qid) { const l = sessList().filter(([, s]) => s.qid === qid); return { n: l.length, last: l.length ? l[0][1].created || 0 : 0, cls: [...new Set(l.map(([, s]) => s.cls).filter(Boolean))] }; }
+/* Title shown in two lines: 'S2_Mock (Final)' above, 'B6_Proofreading' big. Display only; the saved title is unchanged. */
+function splitTitle(t) {
+  t = String(t || 'Untitled');
+  let m = t.match(/^(.+?)_Part\s+(.+)$/i); if (m) return { pre: m[1], big: m[2] };
+  m = t.match(/^(.+?)_[Pp]\.\s*(\d.*)$/); if (m) return { pre: m[1], big: 'P.' + m[2] };
+  return { pre: '', big: t };
+}
+const stripLevel = p => p.replace(/^(E?P\d|S\d|E\d)_/i, '');
+const ICON = {
+  edit: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M14 6l4 4"/></svg>',
+  copy: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></svg>',
+  del: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>',
+  chev: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>'
+};
+function libRow(id, e, flat) {
+  const pl = playsOf(id), st = splitTitle(e.title);
+  const lvl = e.kind === 'private' ? (e.student || 'Student') : (levelOfCls(e.cls) || 'No level');
+  const cls = pl.cls.length ? pl.cls.join(', ') : e.kind === 'class' ? e.cls || '' : e.level || '';
+  const n = e.n || 0;
+  return `<div class="lrow${flat ? ' flat' : ''}"><div class="lt">${st.pre ? `<div class="lpre">${esc(st.pre)}</div>` : ''}<div class="lbig">${esc(st.big)}</div><div class="lsub">${n} question${n === 1 ? '' : 's'} · ${e.mode === 'student' ? 'Student-paced' : 'Teacher-paced'}</div></div>
+    <div class="lacts"><button class="sm" data-bk="start" data-id="${id}">▶ Start</button><button class="sec sm" data-bk="assign" data-id="${id}">Assign</button><button class="ib" data-bk="edit" data-id="${id}" title="Edit" aria-label="Edit">${ICON.edit}</button><button class="ib" data-bk="dup" data-id="${id}" title="Copy" aria-label="Copy">${ICON.copy}</button><button class="ib del" data-bk="del" data-id="${id}" title="Delete" aria-label="Delete">${ICON.del}</button></div>
+    <div class="lmeta"><span>${esc(lvl)}${cls && cls !== lvl ? ' · ' + esc(cls) : ''}</span><span>${pl.n} play${pl.n === 1 ? '' : 's'} · ${dateStr(e.updated)}</span></div></div>`;
+}
+const openG = new Set();
+function libGroups() {
+  const q = $('libQ').value.trim().toLowerCase(), bySort = $('libSort').value;
+  const list = Object.entries(bank).filter(([, e]) => (!libFolder || folderOf(e) === libFolder) && (!q || [e.title, e.topic, e.src].join(' ').toLowerCase().includes(q)));
+  const g = new Map();
+  for (const [id, e] of list) {
+    const st = splitTitle(e.title), key = st.pre ? st.pre.toLowerCase() : '~';
+    if (!g.has(key)) g.set(key, { key, label: st.pre ? (libFolder ? stripLevel(st.pre) : st.pre) : 'Other', items: [], recent: 0 });
+    const x = g.get(key); x.items.push([id, e, st]); x.recent = Math.max(x.recent, e.updated || 0, playsOf(id).last);
+  }
+  const groups = [...g.values()];
+  groups.forEach(x => x.items.sort((a, b) => a[2].big.localeCompare(b[2].big, undefined, { numeric: true, sensitivity: 'base' }) || (b[1].updated || 0) - (a[1].updated || 0)));
+  groups.sort((a, b) => (a.key === '~') - (b.key === '~') || (bySort === 'title' ? a.label.localeCompare(b.label, undefined, { numeric: true }) : b.recent - a.recent));
+  return { groups, q, total: Object.keys(bank).length };
 }
 function renderLib() {
-  const list = Object.entries(bank);
-  const cnt = {}; list.forEach(([, e]) => { const f = folderOf(e); cnt[f] = (cnt[f] || 0) + 1; });
-  const lv = ['P4', 'P5', 'P6', 'S1', 'S2', 'S3'].filter(l => cnt['lvl:' + l]).concat(Object.keys(cnt).filter(f => f.startsWith('lvl:') && !['P4', 'P5', 'P6', 'S1', 'S2', 'S3'].includes(f.slice(4))).map(f => f.slice(4))); if (lv.includes('None')) lv.push(lv.splice(lv.indexOf('None'), 1)[0]);
-  const fb = (f, label) => `<button class="fd${libFolder === f ? ' on' : ''}" data-f="${esc(f)}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 6h7l2 2h9v11H3z"/></svg>${esc(label)} <small>· ${f ? cnt[f] || 0 : list.length}</small></button>`;
-  $('folders').innerHTML = fb('', 'All activities') + (lv.length ? '<div class="h">LEVELS</div>' + lv.map(l => fb('lvl:' + l, folderName('lvl:' + l))).join('') : '') + (cnt.priv ? '<div style="height:10px"></div>' + fb('priv', 'Other students') : '');
-  $('libHead').textContent = libFolder ? folderName(libFolder) : 'All activities';
-  const q = $('libQ').value.trim().toLowerCase();
-  const rows = list.filter(([, e]) => (!libFolder || folderOf(e) === libFolder) && (!q || [e.title, e.topic, e.src].join(' ').toLowerCase().includes(q)))
-    .sort((a, b) => $('libSort').value === 'title' ? String(a[1].title).localeCompare(String(b[1].title), undefined, { numeric: true }) : (b[1].updated || 0) - (a[1].updated || 0));
-  $('libRows').innerHTML = rows.map(([id, e]) => libRow(id, e)).join('') || `<tr><td colspan="5" class="muted">${list.length ? 'No activities match.' : 'Nothing saved yet. Press “+ Create”, paste your questions and press “Save to library”.'}</td></tr>`;
+  $('lchips').innerHTML = ['', ...libFolderList()].map(f => `<a class="lchip${libFolder === f ? ' on' : ''}" href="${folderHash(f)}"${libFolder === f ? ' aria-current="page"' : ''}>${esc(f ? folderName(f) : 'All')}</a>`).join('');
+  const { groups, q, total } = libGroups();
+  const isOpen = x => !!q || openG.has(x.key);
+  $('libAll').textContent = groups.length && groups.every(isOpen) ? 'Collapse all' : 'Expand all';
+  $('libAll').classList.toggle('hidden', !groups.length || !!q);
+  $('libList').innerHTML = groups.map(x => {
+    const o = isOpen(x);
+    return `<button class="lgrp" data-g="${esc(x.key)}" aria-expanded="${o}">${ICON.chev}${esc(x.label)} <small>· ${x.items.length}</small></button>` + (o ? x.items.map(([id, e]) => libRow(id, e)).join('') : '');
+  }).join('') || `<p class="muted lempty">${total ? (q ? 'No activities match.' : 'No activities in this folder yet.') : 'Nothing saved yet. Press “+ Create”, paste your questions and press “Save to library”.'}</p>`;
 }
-$('folders').onclick = e => { const b = e.target.closest('[data-f]'); if (b) { libFolder = b.dataset.f; renderLib(); } };
+$('libList').addEventListener('click', e => {
+  const b = e.target.closest('[data-g]'); if (!b) return;
+  const k = b.dataset.g; openG.has(k) ? openG.delete(k) : openG.add(k); renderLib();
+});
+$('libAll').onclick = () => {
+  const { groups } = libGroups();
+  if (groups.every(x => openG.has(x.key))) openG.clear(); else groups.forEach(x => openG.add(x.key));
+  renderLib();
+};
 $('libQ').oninput = renderLib; $('libSort').onchange = renderLib;
 function renderHome() {
   const seen = new Set(), recent = [];
   for (const [, s] of sessList()) { if (s.qid && bank[s.qid] && !seen.has(s.qid)) { seen.add(s.qid); recent.push(s.qid); } if (recent.length >= 5) break; }
   if (recent.length < 5) Object.entries(bank).sort((a, b) => (b[1].updated || 0) - (a[1].updated || 0)).forEach(([id]) => { if (recent.length < 5 && !seen.has(id)) { seen.add(id); recent.push(id); } });
-  $('homeRecent').innerHTML = recent.length ? `<table><tbody>${recent.map(id => libRow(id, bank[id])).join('')}</tbody></table>` : '<p class="muted">Nothing yet. Press “+ Create” to make your first quiz.</p>';
+  $('homeRecent').innerHTML = recent.length ? recent.map(id => libRow(id, bank[id], true)).join('') : '<p class="muted">Nothing yet. Press “+ Create” to make your first quiz.</p>';
   const reps = sessList().slice(0, 5);
   $('homeRep').innerHTML = reps.length ? `<table><tbody>${reps.map(([id, s]) => sessRow(id, s)).join('')}</tbody></table>` : '<p class="muted">No reports yet.</p>';
+}
+/* ---------- pictures: kept apart from the library (pics/{uid}/{quizId}) so the Library list loads fast ---------- */
+async function getPics(id) {
+  const e = bank[id] || {};
+  if (e.pics) return e.pics;
+  if (!e.hasPics) return {};
+  try { const s = await get(ref(db, `pics/${uid}/${id}`)); if (s.exists()) return s.val(); } catch {}
+  try { const s = await get(ref(db, `banks/${uid}/${id}/pics`)); if (s.exists()) return s.val(); } catch {}
+  return {};
+}
+async function putPics(id, pics) { try { await set(ref(db, `pics/${uid}/${id}`), pics); return true; } catch { return false; } }
+let migrated = false;
+async function migratePics() {
+  if (migrated) return; migrated = true;
+  for (const [id, e] of Object.entries(bank)) {
+    if (!e.pics || !Object.keys(e.pics).length) continue;
+    try {
+      await set(ref(db, `pics/${uid}/${id}`), e.pics);
+      const s = await get(ref(db, `pics/${uid}/${id}`));
+      if (!s.exists() || Object.keys(s.val()).length !== Object.keys(e.pics).length) continue;
+      await update(ref(db, `banks/${uid}/${id}`), { pics: null, hasPics: true });
+    } catch { return; } /* database rules not updated yet: keep pictures where they are */
+  }
 }
 document.addEventListener('click', async ev => {
   const b = ev.target.closest('[data-bk]'); if (!b) return;
@@ -599,13 +689,17 @@ document.addEventListener('click', async ev => {
   const act = b.dataset.bk;
   if (act === 'edit') { location.hash = '#create'; fillForm(id); }
   else if (act === 'dup') {
-    const nid = newId();
-    try { await set(ref(db, `banks/${uid}/${nid}`), { ...e, title: (e.title || 'Quiz') + ' (copy)', updated: serverTimestamp() }); } catch (err) { alert('Could not copy: ' + err.message); }
+    const nid = newId(), pics = await getPics(id), { pics: _p, hasPics: _h, ...rest } = e;
+    const c = { ...rest, title: (e.title || 'Quiz') + ' (copy)', updated: serverTimestamp() };
+    if (Object.keys(pics).length) { if (await putPics(nid, pics)) c.hasPics = true; else c.pics = pics; }
+    try { await set(ref(db, `banks/${uid}/${nid}`), c); } catch (err) { alert('Could not copy: ' + err.message); }
   } else if (act === 'del') {
     if (!confirm(`Delete “${e.title}” from your library? This can't be undone.`)) return;
-    try { await remove(ref(db, `banks/${uid}/${id}`)); if (editingId === id) { editingId = ''; formState(); } } catch (err) { alert('Could not delete: ' + err.message); }
+    try { await remove(ref(db, `banks/${uid}/${id}`)); if (editingId === id) { editingId = ''; formState(); } } catch (err) { alert('Could not delete: ' + err.message); return; }
+    if (e.hasPics) remove(ref(db, `pics/${uid}/${id}`)).catch(() => {});
   } else if (act === 'start' || act === 'assign') {
-    const r = parse(e.src || '', e.pics);
+    b.disabled = true; const pics = await getPics(id); b.disabled = false;
+    const r = parse(e.src || '', pics);
     if (r.errors.length || !r.qs.length) { alert('This quiz has problems. Press “Edit” to check the preview.'); return; }
     if (act === 'start') pickClass(e, cls => createRoom(e.title || 'Quiz', !!e.cs, e.mode === 'student' ? 'student' : 'teacher', r, { qid: id, cls, pfn: !!e.pfn }));
     else assignDialog(id, e, r);
@@ -1028,8 +1122,9 @@ function syncKind() {
 document.querySelectorAll('input[name=kind]').forEach(x => x.onchange = syncKind);
 ['cls', 'book', 'page', 'topicC', 'stu', 'lvl', 'topicP'].forEach(i => $(i).addEventListener('input', syncKind));
 $('title').addEventListener('input', () => { titleTouched = $('title').value.trim() !== ''; });
-function fillForm(id) {
+async function fillForm(id) {
   const e = bank[id]; if (!e) return;
+  const pics = await getPics(id);
   editingId = id;
   document.querySelector(`input[name=kind][value=${e.kind === 'private' ? 'private' : 'class'}]`).checked = true;
   $('cls').value = e.cls || ''; $('book').value = e.book || ''; $('page').value = e.page || ''; $('topicC').value = e.kind === 'class' ? e.topic || '' : '';
@@ -1037,7 +1132,7 @@ function fillForm(id) {
   $('title').value = e.title || ''; titleTouched = !!e.title && e.title !== autoTitle(e);
   document.querySelector(`input[name=mode][value=${e.mode === 'student' ? 'student' : 'teacher'}]`).checked = true;
   $('src').value = e.src || ''; $('cs').checked = !!e.cs; $('pfn').checked = !!e.pfn;
-  formPics = { ...(e.pics || {}) }; selC = 0;
+  formPics = { ...pics }; selC = 0;
   syncKind(); formState(); showPreview(); setTab('ed');
 }
 function formState() {
@@ -1062,9 +1157,11 @@ async function saveBank(asNew) {
   const id = (!asNew && editingId) || newId();
   const e = { ...t, title: $('title').value.trim() || autoTitle(t), src: $('src').value, cs: $('cs').checked, pfn: $('pfn').checked,
     mode: document.querySelector('input[name=mode]:checked').value, n: r.qs.length, updated: serverTimestamp() };
-  const pics = usedPics(); if (Object.keys(pics).length) e.pics = pics;
+  const pics = usedPics(), had = !!(bank[id] && bank[id].hasPics);
+  if (Object.keys(pics).length) { if (await putPics(id, pics)) e.hasPics = true; else e.pics = pics; }
   try {
     await set(ref(db, `banks/${uid}/${id}`), e);
+    if (had && !e.hasPics) remove(ref(db, `pics/${uid}/${id}`)).catch(() => {});
     editingId = id; formState();
     $('saveMsg').textContent = 'Saved ✓'; setTimeout(() => { $('saveMsg').textContent = ''; }, 2500);
   } catch (err) { alert('Could not save: ' + err.message); }
@@ -1077,12 +1174,21 @@ $('btnCreate').onclick = () => {
   const t = tagsFromForm();
   createRoom($('title').value.trim() || 'Quiz', $('cs').checked, document.querySelector('input[name=mode]:checked').value, r, { qid: editingId || '', cls: t.kind === 'class' ? t.cls : t.student, pfn: $('pfn').checked });
 };
+/* Last copy of the Library (without pictures) kept in this browser, so the Library shows at once while the latest copy loads. */
+const cacheKey = () => 'lq_cache_' + uid;
+function loadCache() { try { const c = JSON.parse(localStorage.getItem(cacheKey()) || 'null'); if (c) { bank = c.bank || {}; sessions = c.sessions || {}; } } catch {} }
+let cacheT = 0;
+function saveCache() {
+  clearTimeout(cacheT);
+  cacheT = setTimeout(() => { try { const b = {}; for (const [k, e] of Object.entries(bank)) { const { pics, ...r } = e; if (pics) r.hasPics = true; b[k] = r; } localStorage.setItem(cacheKey(), JSON.stringify({ bank: b, sessions })); } catch {} }, 400);
+}
 function startData() {
   dataOff.forEach(f => f()); dataOff = [];
   if (!signedIn()) { showPage(); return; }
-  dataOff.push(onValue(ref(db, `banks/${uid}`), s => { bank = s.val() || {}; showPage(); },
+  loadCache(); showPage();
+  dataOff.push(onValue(ref(db, `banks/${uid}`), s => { bank = s.val() || {}; saveCache(); showPage(); migratePics(); },
     err => msg('Could not open the library (' + err.message + '). The database rules may need updating.')));
-  dataOff.push(onValue(ref(db, `sessions/${uid}`), s => { sessions = s.val() || {}; showPage(); }, () => {}));
+  dataOff.push(onValue(ref(db, `sessions/${uid}`), s => { sessions = s.val() || {}; saveCache(); showPage(); }, () => {}));
 }
 
 /* ---------- create room ---------- */
